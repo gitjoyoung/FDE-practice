@@ -1,0 +1,78 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>solar-agents-plan</title>
+  <style>
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+      background: #f8fafc;
+      color: #1e293b;
+      line-height: 1.6;
+    }
+    .container { max-width: 800px; margin: 0 auto; padding: 40px 20px; }
+    header { text-align: center; margin-bottom: 48px; padding-top: 20px; }
+    h1 { font-size: 2.5rem; font-weight: 700; color: #0f172a; margin-bottom: 8px; }
+    .subtitle { font-size: 1.1rem; color: #64748b; margin-bottom: 32px; }
+    .badge { display: inline-block; background: #e2e8f0; color: #475569; padding: 4px 12px; border-radius: 20px; font-size: 0.85rem; font-weight: 500; }
+    section { background: #fff; border-radius: 12px; padding: 28px 32px; margin-bottom: 20px; box-shadow: 0 1px 3px rgba(0,0,0,0.06); }
+    h2 { font-size: 1.25rem; font-weight: 600; margin-bottom: 16px; color: #0f172a; }
+    p { margin-bottom: 12px; color: #475569; }
+    ul { padding-left: 20px; margin-bottom: 12px; }
+    li { margin-bottom: 6px; color: #475569; }
+    code { background: #f1f5f9; padding: 2px 6px; border-radius: 4px; font-family: "SF Mono", "Fira Code", monospace; font-size: 0.9em; color: #334155; }
+    .footer { text-align: center; padding: 24px; color: #94a3b8; font-size: 0.9rem; margin-top: 32px; }
+    .features { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 16px; margin-top: 8px; }
+    .feature-card { background: #f8fafc; border-radius: 8px; padding: 16px; }
+    .feature-card h3 { font-size: 1rem; font-weight: 600; margin-bottom: 6px; color: #0f172a; }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header>
+      <h1>solar-agents-plan</h1>
+      <p class="subtitle">Solar AI 에이전트를 위한 퀴즈 파이프라인</p>
+      <span class="badge">Upstage · Solar Pro 4</span>
+    </header>
+    <section>
+      <h2>프로젝트 소개</h2>
+      <p>PDF 한 개를 업로드하면 Upstage Document Digitization API로 텍스트를 추출하고, Solar 모델로 요약·문제·해설을 만들어 검증된 퀴즈를 발행하는 서버 애플리케이션입니다.</p>
+    </section>
+    <section>
+      <h2>파이프라인 흐름</h2>
+      <p style="text-align: center; font-family: monospace; font-size: 0.95rem; color: #334155;">PDF 업로드 → 읽기 → 요약 → 요약 검사 → 문제 생성 → 문제 검사 → 발행</p>
+      <p style="margin-top: 12px;">검사에서 떨어지면 이유를 붙여 다시 생성하며, 최대 3회 재시도합니다. 최종 결과물은 <code>PUBLISHED_SCHEMA</code> 기준 퀴즈 JSON입니다.</p>
+    </section>
+    <section>
+      <h2>주요 기능</h2>
+      <div class="features">
+        <div class="feature-card">
+          <h3>퀴즈 JSON 생성</h3>
+          <p>버전·제목·쪽수·요약·5문제·시도 횟수를 담은 표준화된 퀴즈 객체를 출력합니다.</p>
+        </div>
+        <div class="feature-card">
+          <h3>7개 에이전트 구조</h3>
+          <p>읽기·요약·요약 검사·문제·문제 검사·발행 등 각 에이전트 입출력·실패 전달표를 설계했습니다.</p>
+        </div>
+        <div class="feature-card">
+          <h3>Upstage API 연동</h3>
+          <p>Document Digitization API와 Solar Pro 4 채팅 completions API를 사용합니다.</p>
+        </div>
+      </div>
+    </section>
+    <section>
+      <h2>시작하기</h2>
+      <ul>
+        <li><code>.env.example</code>을 복사해 <code>.env</code>를 만들고 <code>UPSTAGE_API_KEY</code>를 설정</li>
+        <li>서버 실행: <code>node server.mjs</code> (기본 포트 8000)</li>
+        <li><code>index.html</code> 또는 <code>app/index.html</code>에서 PDF 업로드</li>
+      </ul>
+    </section>
+    <div class="footer">
+      GitHub: <a href="https://github.com/gitjoyoung/FDE-practice" style="color: #64748b;">gitjoyoung/FDE-practice</a>
+    </div>
+  </div>
+</body>
+</html>
