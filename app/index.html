@@ -384,18 +384,8 @@
   .notice { margin-top: 12px; color: var(--wrong); font-weight: 700; }
   .notice:empty { display: none; }
   .pdf-view {
-    margin-top: 16px;
-    padding: 12px;
-    border: 1px solid var(--line);
-    border-radius: var(--radius);
-    background: var(--paper);
-  }
-  .pdf-view-label {
-    display: block;
-    margin-bottom: 10px;
-    font-size: 0.875rem;
-    font-weight: 700;
-    color: var(--accent-text);
+    margin-top: 20px;
+    padding: 16px;
   }
   .pdf-embed {
     display: block;
@@ -917,7 +907,6 @@
         <span id="fileInfo">여기로 끌어다 놓아도 돼요. 50MB, 100쪽까지 읽을 수 있어요.</span>
         <input id="pdfInput" class="sr-only" type="file" accept="application/pdf,.pdf">
         <div class="pdf-view" id="pdfView" hidden>
-          <label class="pdf-view-label" for="pdfEmbed">올린 PDF</label>
           <embed class="pdf-embed" id="pdfEmbed" title="올린 PDF">
         </div>
       </label>
@@ -1200,6 +1189,10 @@
 
   // ── 화면 바꾸기 ──
 
+  function getCanOpen() {
+    return { 1: true, 2: Boolean(state.quiz) && !state.running, 3: Boolean(state.quiz) && !state.running, 4: state.graded && !state.running };
+  }
+
   function show(view) {
     state.view = view;
     drawDev();
@@ -1209,7 +1202,7 @@
       if (!section.hidden) step = Number(section.dataset.step);
     });
 
-    const canOpen = { 1: true, 2: Boolean(state.quiz) && !state.running, 3: Boolean(state.quiz) && !state.running, 4: state.graded && !state.running };
+    const canOpen = getCanOpen();
     $("steps").querySelectorAll(".step").forEach((li) => {
       const n = Number(li.dataset.step);
       const icon = li.querySelector(".number-icon");
@@ -1232,6 +1225,9 @@
   $("steps").addEventListener("click", (event) => {
     const li = event.target.closest(".step");
     const step = li?.dataset.step;
+    if (!step) return;
+    const canOpen = getCanOpen();
+    if (!canOpen[step]) return;
     if (step === "1") show("upload");
     if (step === "2") show("making");
     if (step === "3") showSummary();
