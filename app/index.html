@@ -93,6 +93,9 @@
     margin: 0 4px;
     border-radius: 1px;
     transition: background 200ms ease-out;
+    /* 부모의 align-items: center를 override하고 아이콘(36px) 중심(18px)에 맞춤 */
+    align-self: flex-start;
+    margin-top: 18px;
   }
   /* 진행 완료된 구간은 강조색으로 채움 (checkForFinish 시각화) */
   .steps .step.is-done + .connector,
