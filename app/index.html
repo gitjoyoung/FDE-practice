@@ -1363,6 +1363,13 @@
       : file.size > 50 * 1024 * 1024 ? "50MB보다 작은 PDF를 올려 주세요." : "";
     if ($("fileError").textContent) return;
 
+    // 새 PDF를 올리면 이전 퀴즈 상태 초기화
+    state.quiz = null;
+    state.answers = [];
+    state.order = [];
+    state.position = 0;
+    state.graded = false;
+
     state.file = file;
     $("fileName").textContent = file.name;
     $("fileInfo").textContent = `${formatSize(file.size)} · 누르면 다른 파일로 바꿀 수 있어요`;
