@@ -131,6 +131,16 @@
     border: 2px solid var(--line);
   }
 
+  /* 숫자 / 체크 아이콘 — 원형에 정확히 중심 배치 */
+  .steps .step .number-icon .step-number,
+  .steps .step .number-icon .check-icon {
+    line-height: 1;
+    text-align: center;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+
   /* 현재 단계 — 강조 (activeStepIndex) */
   .steps .step.is-now .number-icon {
     cursor: pointer;
@@ -986,7 +996,7 @@
 </div>
 </div>
 
-<button class="dev-tab" id="devOpen" type="button" aria-expanded="false" aria-controls="dev">상태창 <b class="num" id="devCount">0</b></button>
+<button class="dev-tab" id="devOpen" type="button" aria-expanded="false" aria-controls="dev">상태창</button>
 <aside class="dev" id="dev" aria-label="상태창" hidden>
   <div class="dev-head">
     <h2>상태창</h2>
@@ -1290,7 +1300,6 @@
       here += used;
       shown += !row.hidden;
     }
-    $("devCount").textContent = here;
     $("devNote").textContent = shown
       ? `${all ? "지금까지" : "이 화면을 만드는 데"} AI를 ${shown}번 불렀어요. 누르면 실제로 주고받은 내용이 나와요.`
       : all ? "아직 AI를 부르지 않았어요." : "이 화면에서는 AI를 부르지 않아요.";
