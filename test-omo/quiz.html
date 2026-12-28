@@ -1,0 +1,481 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>에이전트 평가와 채점 - 퀴즈</title>
+<style>
+  :root {
+    --bg: #f4f6f9;
+    --card: #ffffff;
+    --text: #1f2937;
+    --muted: #5b6472;
+    --line: #d9dee6;
+    --accent: #1f3b73;
+    --correct-bg: #e8f6ec;
+    --correct-line: #1f8b4b;
+    --wrong-bg: #fdecec;
+    --wrong-line: #c62f2f;
+  }
+
+  * { box-sizing: border-box; }
+
+  body {
+    margin: 0;
+    background: var(--bg);
+    color: var(--text);
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "Apple SD Gothic Neo", "Malgun Gothic", "Noto Sans KR", sans-serif;
+    line-height: 1.65;
+  }
+
+  .wrap {
+    max-width: 860px;
+    margin: 0 auto;
+    padding: 40px 20px 64px;
+  }
+
+  header {
+    margin-bottom: 28px;
+  }
+
+  .kicker {
+    margin: 0 0 6px;
+    color: var(--accent);
+    font-size: 14px;
+    font-weight: 700;
+    letter-spacing: 0.04em;
+  }
+
+  h1 {
+    margin: 0 0 10px;
+    font-size: 28px;
+    line-height: 1.35;
+  }
+
+  .desc {
+    margin: 0;
+    color: var(--muted);
+    font-size: 16px;
+  }
+
+  .question {
+    background: var(--card);
+    border: 1px solid var(--line);
+    border-radius: 16px;
+    padding: 22px 22px 18px;
+    margin: 0 0 18px;
+    box-shadow: 0 1px 2px rgba(16, 24, 40, 0.04);
+  }
+
+  .question h2 {
+    margin: 0 0 14px;
+    font-size: 19px;
+    line-height: 1.45;
+  }
+
+  .options {
+    display: grid;
+    gap: 8px;
+  }
+
+  .option {
+    display: flex;
+    align-items: flex-start;
+    gap: 10px;
+    padding: 12px 14px;
+    border: 1px solid var(--line);
+    border-radius: 10px;
+    cursor: pointer;
+    transition: background-color 0.15s ease, border-color 0.15s ease;
+  }
+
+  .option:hover {
+    background: #f7f9fc;
+  }
+
+  .option input {
+    margin-top: 5px;
+    flex: 0 0 auto;
+  }
+
+  .option-text {
+    font-size: 16px;
+  }
+
+  .option.correct {
+    background: var(--correct-bg);
+    border-color: var(--correct-line);
+  }
+
+  .option.incorrect {
+    background: var(--wrong-bg);
+    border-color: var(--wrong-line);
+  }
+
+  .feedback {
+    margin-top: 14px;
+    padding: 14px 16px;
+    border-radius: 10px;
+    background: #f1f5f9;
+    border-left: 4px solid var(--muted);
+  }
+
+  .feedback.correct {
+    background: var(--correct-bg);
+    border-left-color: var(--correct-line);
+  }
+
+  .feedback.incorrect {
+    background: var(--wrong-bg);
+    border-left-color: var(--wrong-line);
+  }
+
+  .feedback p {
+    margin: 0;
+  }
+
+  .feedback p + p {
+    margin-top: 8px;
+  }
+
+  .feedback-line {
+    font-weight: 700;
+  }
+
+  .feedback-why,
+  .feedback-source {
+    font-size: 15px;
+  }
+
+  .feedback-source {
+    color: var(--muted);
+  }
+
+  .actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+    margin: 24px 0 12px;
+  }
+
+  button {
+    font: inherit;
+    font-weight: 700;
+    padding: 12px 22px;
+    border-radius: 10px;
+    border: 1px solid transparent;
+    cursor: pointer;
+  }
+
+  #submit-btn {
+    background: var(--accent);
+    color: #ffffff;
+  }
+
+  #submit-btn:hover {
+    background: #162c58;
+  }
+
+  #submit-btn:disabled {
+    background: #8b95a5;
+    cursor: not-allowed;
+  }
+
+  #reset-btn {
+    background: #ffffff;
+    color: var(--accent);
+    border-color: var(--accent);
+  }
+
+  #reset-btn:hover {
+    background: #eef2f9;
+  }
+
+  .notice {
+    margin: 0 0 8px;
+    color: var(--wrong-line);
+    font-weight: 700;
+  }
+
+  #result {
+    margin-top: 26px;
+    background: var(--card);
+    border: 1px solid var(--line);
+    border-radius: 16px;
+    padding: 22px;
+  }
+
+  #result h2 {
+    margin: 0 0 8px;
+    font-size: 21px;
+  }
+
+  #result p {
+    margin: 0;
+    color: var(--muted);
+  }
+
+  [hidden] {
+    display: none !important;
+  }
+
+  @media (max-width: 560px) {
+    .wrap {
+      padding: 28px 16px 48px;
+    }
+
+    h1 {
+      font-size: 24px;
+    }
+
+    .question {
+      padding: 18px 16px 14px;
+    }
+
+    .option {
+      padding: 11px 12px;
+    }
+
+    .option-text {
+      font-size: 15px;
+    }
+  }
+</style>
+</head>
+<body>
+<main class="wrap">
+  <header>
+    <p class="kicker">객관식 5문항</p>
+    <h1>에이전트 평가와 채점</h1>
+    <p class="desc">원문 「PDF 파싱 텍스트: 에이전트 평가와 채점」을 바탕으로 만들었습니다. 각 문항의 선택지를 고르고 정답을 제출하면 정오답 피드백과 해설을 볼 수 있어요.</p>
+  </header>
+
+  <form id="quiz-form">
+    <div id="questions"></div>
+
+    <div class="actions">
+      <button type="submit" id="submit-btn">정답 제출</button>
+      <button type="button" id="reset-btn" hidden>다시 풀기</button>
+    </div>
+
+    <p id="notice" class="notice" role="alert" hidden></p>
+  </form>
+
+  <section id="result" hidden aria-live="polite">
+    <h2 id="score"></h2>
+    <p>다시 풀기를 누르면 처음으로 돌아가 다시 풀 수 있어요.</p>
+  </section>
+</main>
+
+<script>
+  const quiz = [
+    {
+      n: 1,
+      q: '평가 담당이 결과물에서 불일치를 발견했을 때 하는 행동으로 가장 알맞은 것은?',
+      options: [
+        '결과 내용을 직접 고친다',
+        '불일치가 나온 부분을 표에만 기록한다',
+        '채점표를 만들지 않고 넘어간다',
+        '통과 기준을 임의로 정해 다시 평가한다'
+      ],
+      answer: 1,
+      why: '원문은 "불일치가 나오면 평가 담당은 고치지 않고 표에만 기록해요. 개발 담당이 표를 보고 어디를 고쳐야 하는지 알아서 고쳐요."라고 해요. 1번은 평가 담당이 결과를 고치지 않는다는 규칙과 어긋나고, 3번은 불일치 기록이라는 핵심을 빠뜨렸으며, 4번은 통과 기준이 건마다 다르다는 원문 설명과 반대예요.',
+      source: '「불일치 처리」 단락 — "불일치가 나오면 평가 담당은 고치지 않고 표에만 기록해요."'
+    },
+    {
+      n: 2,
+      q: '채점표의 구조와 표시 기호에 대한 설명으로 가장 알맞은 것은?',
+      options: [
+        '열이 확인 기준, 행이 건마다이며 O·X·△로 표시해요',
+        '열이 기대 답, 행이 실제 답이며 숫자 점수만 적어요',
+        '열이 건마다, 행이 확인 기준이며 O(맞음)·X(틀림)·△(일부 맞음)로 표시해요',
+        '열이 건마다, 행이 확인 기준이며 모두 O로만 표시해요'
+      ],
+      answer: 2,
+      why: '원문은 "열이 건마다 있고, 행은 확인 기준이에요. 맞으면 O, 틀리면 X, 일부 맞으면 △로 표시해요."라고 해요. 1번은 열과 행이 뒤바뀐 설명이고, 2번은 채점표의 실제 구성이 아니며, 4번은 △(일부 맞음)의 의미가 빠졌어요.',
+      source: '「채점표 만들기」 단락 — "열이 건마다 있고, 행은 확인 기준이에요."'
+    },
+    {
+      n: 3,
+      q: '통과 기준에 대한 설명으로 가장 알맞은 것은?',
+      options: [
+        '기준은 건마다 달라서 요약은 각 3줄인지, 문제는 5개 이상인지, 해설은 파인만식인지 확인해요',
+        '모든 건에 동일한 기준이 적용된다',
+        '기준에 맞지 않으면 평가 담당이 결과를 고쳐서 다시 제출해요',
+        '통과 기준은 채점표를 만든 뒤에야 정할 수 있어요'
+      ],
+      answer: 0,
+      why: '원문은 "통과 기준은 건마다 달라요. 예를 들어 요약은 각 3줄인지, 문제는 5개 이상인지, 해설은 파인만식인지 확인해요."라고 해요. 또 "평가 담당이 통과 기준에 맞지 않으면 다시 시켜요"라고 해요. 2번은 건마다 다르다는 설명과 반대이고, 3번은 평가 담당이 고치지 않는다는 원문 규칙과 어긋나요. 4번은 기준과 관련된 내용이 아니에요.',
+      source: '「통과 기준」 단락 — "통과 기준은 건마다 달라요."'
+    },
+    {
+      n: 4,
+      q: '2차 점수에 대한 설명으로 가장 알맞은 것은?',
+      options: [
+        '1차 채점 전에 고친 결과를 미리 채점해요',
+        '1차로 10건을 채점한 뒤 고친 결과를 다시 채점해 2차 점수를 내고, 1차보다 올라야 효과적이었다고 볼 수 있어요',
+        '2차 점수는 10건과 관계없이 임의로 매겨요',
+        '2차 점수가 1차보다 낮아도 효과적이었다고 볼 수 있어요'
+      ],
+      answer: 1,
+      why: '원문은 "1차로 10건을 채점한 뒤, 고친 결과를 다시 채점해 2차 점수를 내요. 1차보다 2차 점수가 올라야 고친 것이 효과적이었다고 볼 수 있어요."라고 해요. 1번은 채점 순서가 반대이고, 3번은 10건이라는 조건을 놓쳤으며, 4번은 점수가 올라야 효과적이라는 조건과 반대예요.',
+      source: '「2차 점수」 단락 — "1차로 10건을 채점한 뒤, 고친 결과를 다시 채점해 2차 점수를 내요."'
+    },
+    {
+      n: 5,
+      q: '검수 단위 분업에서 평가 담당과 개발 담당의 역할로 가장 알맞은 것은?',
+      options: [
+        '평가 담당은 결과를 고치고, 개발 담당은 채점표를 만들어요',
+        '평가 담당과 개발 담당이 모두 같은 결과를 직접 고칩니다',
+        '개발 담당은 채점표를 만들지 않고 평가 담당이 모든 수정을 결정해요',
+        '평가 담당은 불일치를 기록만 하고, 개발 담당이 표를 보고 고치는 부분을 맡아요'
+      ],
+      answer: 3,
+      why: '원문은 "불일치가 나오면 평가 담당은 고치지 않고 표에만 기록해요. 개발 담당이 표를 보고 어디를 고쳐야 하는지 알아서 고쳐요. 이 방식이 검수 단위 분업의 핵심이에요."라고 해요. 1·2번은 평가 담당이 직접 고친다는 점에서, 3번은 역할 분담을 뒤집어 설명했어요.',
+      source: '「불일치 처리」 단락 마지막 문장 — "이 방식이 검수 단위 분업의 핵심이에요."'
+    }
+  ];
+
+  const form = document.getElementById('quiz-form');
+  const questionsEl = document.getElementById('questions');
+  const submitBtn = document.getElementById('submit-btn');
+  const resetBtn = document.getElementById('reset-btn');
+  const notice = document.getElementById('notice');
+  const result = document.getElementById('result');
+  const scoreEl = document.getElementById('score');
+
+  quiz.forEach((item) => {
+    const section = document.createElement('section');
+    section.className = 'question';
+    section.id = 'question-' + item.n;
+
+    const heading = document.createElement('h2');
+    heading.textContent = '문제 ' + item.n + '. ' + item.q;
+    section.appendChild(heading);
+
+    const options = document.createElement('div');
+    options.className = 'options';
+
+    item.options.forEach((text, index) => {
+      const label = document.createElement('label');
+      label.className = 'option';
+
+      const input = document.createElement('input');
+      input.type = 'radio';
+      input.name = 'q' + item.n;
+      input.value = String(index);
+
+      const span = document.createElement('span');
+      span.className = 'option-text';
+      span.textContent = String(index + 1) + '. ' + text;
+
+      label.appendChild(input);
+      label.appendChild(span);
+      options.appendChild(label);
+    });
+
+    section.appendChild(options);
+
+    const feedback = document.createElement('div');
+    feedback.className = 'feedback';
+    feedback.id = 'feedback-' + item.n;
+    feedback.hidden = true;
+
+    const line = document.createElement('p');
+    line.className = 'feedback-line';
+
+    const why = document.createElement('p');
+    why.className = 'feedback-why';
+
+    const source = document.createElement('p');
+    source.className = 'feedback-source';
+
+    feedback.appendChild(line);
+    feedback.appendChild(why);
+    feedback.appendChild(source);
+    section.appendChild(feedback);
+
+    questionsEl.appendChild(section);
+  });
+
+  form.addEventListener('submit', (event) => {
+    event.preventDefault();
+    notice.hidden = true;
+
+    const allAnswered = quiz.every((item) =>
+      form.querySelector('input[name="q' + item.n + '"]:checked')
+    );
+
+    if (!allAnswered) {
+      notice.textContent = '모든 문항에 답을 골라 주세요.';
+      notice.hidden = false;
+      return;
+    }
+
+    let score = 0;
+
+    quiz.forEach((item) => {
+      const selected = form.querySelector('input[name="q' + item.n + '"]:checked');
+      const selectedIndex = Number(selected.value);
+      const isCorrect = selectedIndex === item.answer;
+
+      if (isCorrect) {
+        score += 1;
+      }
+
+      form.querySelectorAll('input[name="q' + item.n + '"]').forEach((input) => {
+        input.disabled = true;
+        const label = input.closest('label');
+
+        if (Number(input.value) === item.answer) {
+          label.classList.add('correct');
+        } else if (Number(input.value) === selectedIndex) {
+          label.classList.add('incorrect');
+        }
+      });
+
+      const feedback = document.getElementById('feedback-' + item.n);
+      const line = feedback.querySelector('.feedback-line');
+      const why = feedback.querySelector('.feedback-why');
+      const source = feedback.querySelector('.feedback-source');
+
+      feedback.hidden = false;
+      feedback.classList.add(isCorrect ? 'correct' : 'incorrect');
+      line.textContent = isCorrect ? '정답입니다.' : '오답입니다. 정답은 ' + (item.answer + 1) + '번이에요.';
+      why.textContent = '해설: ' + item.why;
+      source.textContent = '원문 근거: ' + item.source;
+    });
+
+    scoreEl.textContent = quiz.length + '문항 중 ' + score + '문항 정답';
+    result.hidden = false;
+    submitBtn.disabled = true;
+    resetBtn.hidden = false;
+  });
+
+  resetBtn.addEventListener('click', () => {
+    form.reset();
+
+    quiz.forEach((item) => {
+      form.querySelectorAll('input[name="q' + item.n + '"]').forEach((input) => {
+        input.disabled = false;
+        const label = input.closest('label');
+        label.classList.remove('correct', 'incorrect');
+      });
+
+      const feedback = document.getElementById('feedback-' + item.n);
+      feedback.hidden = true;
+      feedback.classList.remove('correct', 'incorrect');
+      feedback.querySelector('.feedback-line').textContent = '';
+      feedback.querySelector('.feedback-why').textContent = '';
+      feedback.querySelector('.feedback-source').textContent = '';
+    });
+
+    notice.hidden = true;
+    result.hidden = true;
+    submitBtn.disabled = false;
+    resetBtn.hidden = true;
+    submitBtn.focus();
+  });
+</script>
+</body>
+</html>
