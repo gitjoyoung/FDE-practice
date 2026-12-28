@@ -384,8 +384,11 @@
   .notice { margin-top: 12px; color: var(--wrong); font-weight: 700; }
   .notice:empty { display: none; }
   .pdf-view {
-    margin-top: 20px;
-    padding: 16px;
+    margin-top: 16px;
+    padding: 12px;
+    border: 1px solid var(--line);
+    border-radius: var(--radius);
+    background: var(--paper);
   }
   .pdf-view-label {
     display: block;
@@ -1206,7 +1209,7 @@
       if (!section.hidden) step = Number(section.dataset.step);
     });
 
-    const canOpen = { 1: true, 2: state.file !== null && !state.running, 3: Boolean(state.quiz) && !state.running, 4: state.graded && !state.running };
+    const canOpen = { 1: true, 2: Boolean(state.quiz) && !state.running, 3: Boolean(state.quiz) && !state.running, 4: state.graded && !state.running };
     $("steps").querySelectorAll(".step").forEach((li) => {
       const n = Number(li.dataset.step);
       const icon = li.querySelector(".number-icon");
