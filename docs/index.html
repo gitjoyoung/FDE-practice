@@ -5,73 +5,467 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>solar-agents-plan</title>
   <style>
+    :root {
+      --green: #58cc02;
+      --green-dark: #46a302;
+      --green-light: #e3f8e0;
+      --blue: #1cb0f6;
+      --blue-dark: #1797d6;
+      --gray-100: #f5f5f5;
+      --gray-200: #e5e5e5;
+      --gray-300: #d4d4d4;
+      --gray-400: #a3a3a3;
+      --gray-500: #777777;
+      --gray-600: #555555;
+      --gray-700: #3a3a3a;
+      --gray-800: #222222;
+      --gray-900: #191919;
+      --orange: #ff9600;
+      --shadow: 0 2px 8px rgba(0,0,0,0.10);
+    }
     * { margin: 0; padding: 0; box-sizing: border-box; }
     body {
       font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
-      background: #f8fafc;
-      color: #1e293b;
-      line-height: 1.6;
+      background: var(--gray-100);
+      color: var(--gray-900);
+      min-height: 100vh;
     }
-    .container { max-width: 800px; margin: 0 auto; padding: 40px 20px; }
-    header { text-align: center; margin-bottom: 48px; padding-top: 20px; }
-    h1 { font-size: 2.5rem; font-weight: 700; color: #0f172a; margin-bottom: 8px; }
-    .subtitle { font-size: 1.1rem; color: #64748b; margin-bottom: 32px; }
-    .badge { display: inline-block; background: #e2e8f0; color: #475569; padding: 4px 12px; border-radius: 20px; font-size: 0.85rem; font-weight: 500; }
-    section { background: #fff; border-radius: 12px; padding: 28px 32px; margin-bottom: 20px; box-shadow: 0 1px 3px rgba(0,0,0,0.06); }
-    h2 { font-size: 1.25rem; font-weight: 600; margin-bottom: 16px; color: #0f172a; }
-    p { margin-bottom: 12px; color: #475569; }
-    ul { padding-left: 20px; margin-bottom: 12px; }
-    li { margin-bottom: 6px; color: #475569; }
-    code { background: #f1f5f9; padding: 2px 6px; border-radius: 4px; font-family: "SF Mono", "Fira Code", monospace; font-size: 0.9em; color: #334155; }
-    .footer { text-align: center; padding: 24px; color: #94a3b8; font-size: 0.9rem; margin-top: 32px; }
-    .features { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 16px; margin-top: 8px; }
-    .feature-card { background: #f8fafc; border-radius: 8px; padding: 16px; }
-    .feature-card h3 { font-size: 1rem; font-weight: 600; margin-bottom: 6px; color: #0f172a; }
+    .container { max-width: 800px; margin: 0 auto; padding: 16px 16px 40px; }
+
+    .header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 12px 0;
+      border-bottom: 1px solid var(--gray-200);
+      margin-bottom: 20px;
+    }
+    .logo {
+      font-size: 1.4rem;
+      font-weight: 700;
+      color: var(--green-dark);
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+    .logo-icon {
+      width: 36px; height: 36px;
+      background: var(--green);
+      border-radius: 50%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      color: white;
+      font-weight: 800;
+      font-size: 1.1rem;
+    }
+    .header-right { display: flex; align-items: center; gap: 12px; }
+    .streak-badge {
+      background: var(--orange);
+      color: white;
+      padding: 6px 14px;
+      border-radius: 20px;
+      font-weight: 600;
+      font-size: 0.9rem;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+    .profile-btn {
+      width: 44px; height: 44px;
+      background: var(--gray-200);
+      border-radius: 50%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 1.2rem;
+    }
+
+    .quest-bar {
+      background: white;
+      border-radius: 16px;
+      padding: 16px 20px;
+      box-shadow: var(--shadow);
+      margin-bottom: 20px;
+    }
+    .quest-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 12px;
+    }
+    .quest-title { font-size: 0.95rem; font-weight: 600; color: var(--gray-700); }
+    .quest-progress-text { font-size: 0.85rem; color: var(--gray-500); }
+    .quest-progress-bar {
+      height: 8px;
+      background: var(--gray-200);
+      border-radius: 4px;
+      overflow: hidden;
+      margin-bottom: 14px;
+    }
+    .quest-progress-fill {
+      height: 100%;
+      background: linear-gradient(90deg, var(--blue), var(--green));
+      border-radius: 4px;
+      width: 68%;
+    }
+    .quest-list { display: flex; gap: 12px; flex-wrap: wrap; }
+    .quest-item {
+      flex: 1;
+      min-width: 120px;
+      background: var(--gray-100);
+      border-radius: 12px;
+      padding: 12px;
+      text-align: center;
+    }
+    .quest-item.completed { background: var(--green-light); }
+    .quest-icon { font-size: 1.4rem; margin-bottom: 4px; }
+    .quest-label { font-size: 0.75rem; color: var(--gray-500); margin-bottom: 2px; }
+    .quest-value { font-size: 0.95rem; font-weight: 600; color: var(--gray-800); }
+    .quest-item.completed .quest-value { color: var(--green-dark); }
+
+    .super-banner {
+      background: linear-gradient(135deg, var(--blue) 0%, var(--blue-dark) 100%);
+      border-radius: 16px;
+      padding: 20px 24px;
+      margin-bottom: 20px;
+      position: relative;
+      overflow: hidden;
+      box-shadow: var(--shadow);
+    }
+    .super-banner::before {
+      content: "";
+      position: absolute;
+      top: -30px; right: -30px;
+      width: 120px; height: 120px;
+      background: rgba(255,255,255,0.15);
+      border-radius: 50%;
+    }
+    .super-content { position: relative; z-index: 1; display: flex; justify-content: space-between; align-items: center; }
+    .super-text h3 { color: white; font-size: 1.1rem; font-weight: 700; margin-bottom: 4px; }
+    .super-text p { color: rgba(255,255,255,0.9); font-size: 0.85rem; margin-bottom: 8px; }
+    .super-perks { display: flex; gap: 12px; flex-wrap: wrap; }
+    .super-perk {
+      background: rgba(255,255,255,0.2);
+      padding: 4px 10px;
+      border-radius: 12px;
+      color: white;
+      font-size: 0.75rem;
+      font-weight: 500;
+    }
+    .super-cta {
+      background: white;
+      color: var(--blue-dark);
+      border: none;
+      padding: 10px 20px;
+      border-radius: 24px;
+      font-weight: 600;
+      font-size: 0.9rem;
+      cursor: pointer;
+    }
+
+    .section-title {
+      font-size: 1.1rem;
+      font-weight: 700;
+      color: var(--gray-800);
+      margin-bottom: 14px;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+    .section-title::before {
+      content: "";
+      width: 4px;
+      height: 20px;
+      background: var(--green);
+      border-radius: 2px;
+    }
+
+    .lesson-path {
+      background: white;
+      border-radius: 16px;
+      padding: 24px;
+      box-shadow: var(--shadow);
+      margin-bottom: 20px;
+    }
+    .unit-title { font-size: 1rem; font-weight: 600; color: var(--gray-700); margin-bottom: 18px; }
+    .unit-subtitle { font-size: 0.85rem; color: var(--gray-500); margin-bottom: 20px; }
+
+    .lesson-row {
+      display: flex;
+      gap: 12px;
+      margin-bottom: 12px;
+      align-items: center;
+    }
+    .lesson-row:last-child { margin-bottom: 0; }
+    .lesson-node {
+      width: 44px; height: 44px;
+      border-radius: 50%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 1.2rem;
+      font-weight: 600;
+      flex-shrink: 0;
+    }
+    .lesson-node.available { background: var(--green); color: white; box-shadow: 0 0 0 4px var(--green-light); }
+    .lesson-node.completed { background: var(--green); color: white; }
+    .lesson-node.completed::after {
+      content: "✓";
+      position: absolute;
+      font-size: 0.9rem;
+      top: -4px; right: -4px;
+      background: var(--gray-800);
+      color: white;
+      width: 18px; height: 18px;
+      border-radius: 50%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-weight: 700;
+    }
+    .lesson-node.locked { background: var(--gray-200); color: var(--gray-400); }
+    .lesson-node.current {
+      background: var(--blue);
+      color: white;
+      animation: pulse 2s infinite;
+    }
+    @keyframes pulse {
+      0%, 100% { box-shadow: 0 0 0 4px rgba(28,176,246,0.2); }
+      50% { box-shadow: 0 0 0 8px rgba(28,176,246,0.1); }
+    }
+    .lesson-connector {
+      flex: 1;
+      height: 3px;
+      background: var(--gray-200);
+      border-radius: 2px;
+      margin: 0 8px;
+    }
+    .lesson-connector.completed { background: var(--green); }
+    .lesson-info { flex: 1; padding-left: 8px; }
+    .lesson-name { font-size: 0.9rem; font-weight: 500; color: var(--gray-800); }
+    .lesson-desc { font-size: 0.8rem; color: var(--gray-500); margin-top: 2px; }
+
+    .leaderboard-card {
+      background: white;
+      border-radius: 16px;
+      padding: 20px;
+      box-shadow: var(--shadow);
+      margin-bottom: 20px;
+    }
+    .leaderboard-card.locked { opacity: 0.6; filter: grayscale(0.5); }
+    .leaderboard-card.revealed { opacity: 1; filter: none; }
+    .lb-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 12px;
+    }
+    .lb-title { font-size: 0.95rem; font-weight: 600; color: var(--gray-700); }
+    .lb-badge {
+      background: var(--gray-200);
+      color: var(--gray-500);
+      padding: 4px 10px;
+      border-radius: 12px;
+      font-size: 0.75rem;
+      font-weight: 500;
+    }
+    .lb-placeholder {
+      text-align: center;
+      padding: 20px;
+      color: var(--gray-400);
+    }
+    .lb-placeholder-icon { font-size: 2.5rem; margin-bottom: 8px; }
+    .lb-placeholder-text { font-size: 0.9rem; margin-bottom: 4px; }
+    .lb-placeholder-sub { font-size: 0.8rem; color: var(--gray-500); }
+
+    .lb-ranking { display: flex; flex-direction: column; gap: 8px; }
+    .lb-rank-item {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      padding: 10px;
+      background: var(--gray-100);
+      border-radius: 10px;
+    }
+    .lb-rank-item.top1 { background: #ffeaa8; }
+    .lb-rank-item.top2 { background: #dfe6e9; }
+    .lb-rank-item.top3 { background: #fab1a0; }
+    .lb-rank-avatar {
+      width: 36px; height: 36px;
+      border-radius: 50%;
+      background: var(--gray-300);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 1rem;
+      flex-shrink: 0;
+    }
+    .lb-rank-info { flex: 1; }
+    .lb-rank-name { font-size: 0.9rem; font-weight: 500; color: var(--gray-800); }
+    .lb-rank-xp { font-size: 0.8rem; color: var(--gray-500); }
+    .lb-rank-value { font-size: 0.9rem; font-weight: 600; color: var(--gray-700); }
+
+    .footer {
+      text-align: center;
+      padding: 24px;
+      color: var(--gray-400);
+      font-size: 0.85rem;
+    }
+    .footer a { color: var(--green-dark); text-decoration: none; }
   </style>
 </head>
 <body>
   <div class="container">
-    <header>
-      <h1>solar-agents-plan</h1>
-      <p class="subtitle">Solar AI 에이전트를 위한 퀴즈 파이프라인</p>
-      <span class="badge">Upstage · Solar Pro 4</span>
+    <header class="header">
+      <div class="logo">
+        <div class="logo-icon">S</div>
+        <span>solar-agents-plan</span>
+      </div>
+      <div class="header-right">
+        <div class="streak-badge"><span>연속 3일</span></div>
+        <div class="profile-btn">👤</div>
+      </div>
     </header>
-    <section>
-      <h2>프로젝트 소개</h2>
-      <p>PDF 한 개를 업로드하면 Upstage Document Digitization API로 텍스트를 추출하고, Solar 모델로 요약·문제·해설을 만들어 검증된 퀴즈를 발행하는 서버 애플리케이션입니다.</p>
-    </section>
-    <section>
-      <h2>파이프라인 흐름</h2>
-      <p style="text-align: center; font-family: monospace; font-size: 0.95rem; color: #334155;">PDF 업로드 → 읽기 → 요약 → 요약 검사 → 문제 생성 → 문제 검사 → 발행</p>
-      <p style="margin-top: 12px;">검사에서 떨어지면 이유를 붙여 다시 생성하며, 최대 3회 재시도합니다. 최종 결과물은 <code>PUBLISHED_SCHEMA</code> 기준 퀴즈 JSON입니다.</p>
-    </section>
-    <section>
-      <h2>주요 기능</h2>
-      <div class="features">
-        <div class="feature-card">
-          <h3>퀴즈 JSON 생성</h3>
-          <p>버전·제목·쪽수·요약·5문제·시도 횟수를 담은 표준화된 퀴즈 객체를 출력합니다.</p>
+
+    <div class="quest-bar">
+      <div class="quest-header">
+        <div class="quest-title">📋 오늘 퀘스트</div>
+        <div class="quest-progress-text">2/3 완료</div>
+      </div>
+      <div class="quest-progress-bar">
+        <div class="quest-progress-fill" style="width: 68%;"></div>
+      </div>
+      <div class="quest-list">
+        <div class="quest-item completed">
+          <div class="quest-icon">✅</div>
+          <div class="quest-label">퀴즈 1회 풀이</div>
+          <div class="quest-value">완료</div>
         </div>
-        <div class="feature-card">
-          <h3>7개 에이전트 구조</h3>
-          <p>읽기·요약·요약 검사·문제·문제 검사·발행 등 각 에이전트 입출력·실패 전달표를 설계했습니다.</p>
+        <div class="quest-item completed">
+          <div class="quest-icon">✅</div>
+          <div class="quest-label">요약 검토</div>
+          <div class="quest-value">완료</div>
         </div>
-        <div class="feature-card">
-          <h3>Upstage API 연동</h3>
-          <p>Document Digitization API와 Solar Pro 4 채팅 completions API를 사용합니다.</p>
+        <div class="quest-item">
+          <div class="quest-icon">🎯</div>
+          <div class="quest-label">Unit 1 학습</div>
+          <div class="quest-value">0/1 레슨</div>
         </div>
       </div>
-    </section>
-    <section>
-      <h2>시작하기</h2>
-      <ul>
-        <li><code>.env.example</code>을 복사해 <code>.env</code>를 만들고 <code>UPSTAGE_API_KEY</code>를 설정</li>
-        <li>서버 실행: <code>node server.mjs</code> (기본 포트 8000)</li>
-        <li><code>index.html</code> 또는 <code>app/index.html</code>에서 PDF 업로드</li>
-      </ul>
-    </section>
+    </div>
+
+    <div class="super-banner">
+      <div class="super-content">
+        <div class="super-text">
+          <h3>⚡ Super로 업그레이드</h3>
+          <p>무료 체험 2주 — 지금 시작하면 오류 제거, 무제한 하트를 누릴 수 있어요</p>
+          <div class="super-perks">
+            <span class="super-perk">✨ 오류 제거</span>
+            <span class="super-perk">❤️ 무제한 하트</span>
+            <span class="super-perk">📊 상세 분석</span>
+          </div>
+        </div>
+        <button class="super-cta">무료 체험 시작</button>
+      </div>
+    </div>
+
+    <div>
+      <div class="section-title">현재 학습 단위</div>
+      <div class="lesson-path">
+        <div class="unit-title">Unit 1: 퀴즈 파이프라인 기초</div>
+        <div class="unit-subtitle">PDF 업로드부터 퀴즈 발행까지</div>
+
+        <div class="lesson-row">
+          <div class="lesson-node completed">1</div>
+          <div class="lesson-connector completed"></div>
+          <div class="lesson-info">
+            <div class="lesson-name">PDF 읽기</div>
+            <div class="lesson-desc">Document Digitization API로 텍스트 추출</div>
+          </div>
+        </div>
+        <div class="lesson-row">
+          <div class="lesson-node completed">2</div>
+          <div class="lesson-connector completed"></div>
+          <div class="lesson-info">
+            <div class="lesson-name">요약 생성</div>
+            <div class="lesson-desc">Solar Pro 4로 자료 요약 (purpose·content·concepts)</div>
+          </div>
+        </div>
+        <div class="lesson-row">
+          <div class="lesson-node current">3</div>
+          <div class="lesson-connector"></div>
+          <div class="lesson-info">
+            <div class="lesson-name">퀴즈 생성</div>
+            <div class="lesson-desc">5문제 생성 · 개념 매핑 · 선택지 구성</div>
+          </div>
+        </div>
+        <div class="lesson-row">
+          <div class="lesson-node locked">4</div>
+          <div class="lesson-connector locked"></div>
+          <div class="lesson-info">
+            <div class="lesson-name">퀴즈 검사</div>
+            <div class="lesson-desc">PUBLISHED_SCHEMA 검증</div>
+          </div>
+        </div>
+        <div class="lesson-row">
+          <div class="lesson-node locked">5</div>
+          <div class="lesson-connector locked"></div>
+          <div class="lesson-info">
+            <div class="lesson-name">퀴즈 발행</div>
+            <div class="lesson-desc">최종 퀴즈 JSON 출력</div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="leaderboard-card locked">
+      <div class="lb-header">
+        <div class="lb-title">🏆 주간 리더보드</div>
+        <div class="lb-badge">잠김</div>
+      </div>
+      <div class="lb-placeholder">
+        <div class="lb-placeholder-icon">🔒</div>
+        <div class="lb-placeholder-text">아직 순위권에 들지 않았어요</div>
+        <div class="lb-placeholder-sub">레슨을 완료하면 다음 주에 도전 가능합니다</div>
+      </div>
+    </div>
+
+    <div class="leaderboard-card revealed" style="margin-top: 0;">
+      <div class="lb-header">
+        <div class="lb-title">🏆 이번 주 리더보드</div>
+        <div class="lb-badge">공개</div>
+      </div>
+      <div class="lb-ranking">
+        <div class="lb-rank-item top1">
+          <div class="lb-rank-avatar">👑</div>
+          <div class="lb-rank-info">
+            <div class="lb-rank-name">Solar Pro</div>
+            <div class="lb-rank-xp">XP 1,250</div>
+          </div>
+          <div class="lb-rank-value">1위</div>
+        </div>
+        <div class="lb-rank-item top2">
+          <div class="lb-rank-avatar">⭐</div>
+          <div class="lb-rank-info">
+            <div class="lb-rank-name">GPT-4</div>
+            <div class="lb-rank-xp">XP 1,100</div>
+          </div>
+          <div class="lb-rank-value">2위</div>
+        </div>
+        <div class="lb-rank-item top3">
+          <div class="lb-rank-avatar">🏅</div>
+          <div class="lb-rank-info">
+            <div class="lb-rank-name">Claude</div>
+            <div class="lb-rank-xp">XP 980</div>
+          </div>
+          <div class="lb-rank-value">3위</div>
+        </div>
+      </div>
+    </div>
+
     <div class="footer">
-      GitHub: <a href="https://github.com/gitjoyoung/FDE-practice" style="color: #64748b;">gitjoyoung/FDE-practice</a>
+      GitHub: <a href="https://github.com/gitjoyoung/FDE-practice">gitjoyoung/FDE-practice</a>
     </div>
   </div>
 </body>
