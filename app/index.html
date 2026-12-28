@@ -383,27 +383,26 @@
   .drop span { color: var(--muted); }
   .notice { margin-top: 12px; color: var(--wrong); font-weight: 700; }
   .notice:empty { display: none; }
-  .preview {
-    display: block;
-    width: 100%;
-    height: 360px;
-    border: 1px solid var(--line);
-    border-radius: var(--radius);
-  }
-
-  .preview-wrap {
+  .pdf-view {
     margin-top: 20px;
     padding: 16px;
     border: 1px solid var(--line);
     border-radius: var(--radius);
     background: var(--surface);
   }
-  .preview-label {
+  .pdf-view-label {
     display: block;
     margin-bottom: 10px;
     font-size: 0.875rem;
     font-weight: 700;
     color: var(--accent-text);
+  }
+  .pdf-embed {
+    display: block;
+    width: 100%;
+    height: 200px;
+    border: 1px solid var(--line);
+    border-radius: var(--radius);
   }
 
   /* dev 툴바 안에서는 key-input-row의 상단 여백을 없앤다. */
@@ -411,7 +410,14 @@
 
   /* ── 2. 만드는 중 ── */
   .jobs { margin-top: 32px; list-style: none; }
-  .jobs li { display: flex; gap: 14px; padding: 14px 0; color: var(--muted); }
+  .jobs li {
+    display: flex;
+    flex-direction: row;
+    align-items: center;
+    gap: 14px;
+    padding: 14px 0;
+    color: var(--muted);
+  }
   .jobs strong { display: block; }
   .jobs p { font-size: 0.95rem; color: var(--muted); }
   .jobs .is-running strong, .jobs .is-done strong { color: var(--ink); }
@@ -432,6 +438,37 @@
   .is-done .mark::before { content: "✓"; }
   .is-stopped .mark { border-color: var(--wrong); color: var(--wrong); }
   .is-stopped .mark::before { content: "!"; }
+
+  /* 모바일 컬럼 레이아웃: 좁은 화면에서는 작업들이 가로로 나열됨 */
+  @media (max-width: 640px) {
+    .jobs {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 12px;
+      margin-top: 24px;
+    }
+    .jobs li {
+      flex: 1 1 calc(50% - 12px);
+      min-width: 200px;
+      padding: 12px 0;
+      flex-direction: row;
+    }
+    .jobs li > div {
+      min-width: 0;
+    }
+    .jobs li > div > strong {
+      font-size: 0.95rem;
+    }
+    .jobs li > div > p {
+      font-size: 0.85rem;
+    }
+  }
+  /* 아주 좁은 화면: 한 행에 하나만 */
+  @media (max-width: 420px) {
+    .jobs li {
+      flex: 1 1 100%;
+    }
+  }
   @keyframes spin { to { transform: rotate(360deg); } }
   @media (prefers-reduced-motion: reduce) {
     .is-running .mark { animation-duration: 4s; }
@@ -507,7 +544,7 @@
   .zoom { width: fit-content; max-width: 100%; margin: 0 auto; border: 1px solid var(--line); }
   .zoom img { width: auto; max-width: 100%; max-height: calc(100dvh - 220px); }
 
-  @container (min-width: 860px) {
+  @media (min-width: 860px) {
     .making:has(pre) { display: grid; grid-template-columns: 3fr 2fr; gap: 32px; }
     .making pre { height: 380px; }
     .overview { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; }
@@ -520,8 +557,8 @@
     .zoom { max-height: calc(100dvh - 240px); overflow: auto; }
     .zoom .sheet { width: 960px; }
     .zoom img { width: 100%; max-width: none; max-height: none; }
+    .has-clip .clip { margin-bottom: 16px; }
   }
-  @container (max-width: 859px) { .has-clip .clip { margin-bottom: 16px; } }
   .concepts > div:last-child { border-bottom: 0; }
   .concepts h3 { margin: 0 0 4px; font-size: 1.0625rem; }
   .concepts blockquote { margin-top: 12px; font-size: 1rem; }
@@ -877,6 +914,10 @@
       <h1 tabindex="-1">강의 PDF를 올리면 복습 문제 5개를 만들어 드려요</h1>
       <p class="lead">PDF 올리면 퀴즈 5문제 만들어 드려요!</p>
 
+      <div class="pdf-view" id="pdfView" hidden>
+        <label class="pdf-view-label" for="pdfEmbed">올린 PDF</label>
+        <embed class="pdf-embed" id="pdfEmbed" title="올린 PDF">
+      </div>
       <label class="drop" id="drop">
         <strong id="fileName">PDF 고르기</strong>
         <span id="fileInfo">여기로 끌어다 놓아도 돼요. 50MB, 100쪽까지 읽을 수 있어요.</span>
@@ -890,10 +931,6 @@
       </div>
       <div class="more">
         <button class="btn-text" id="openSample" type="button">예시 퀴즈 바로 보기</button>
-      </div>
-      <div class="preview-wrap" id="preview-wrap" hidden>
-        <label class="preview-label" for="preview">고른 PDF 미리 보기</label>
-        <iframe class="preview" id="preview" title="고른 PDF 미리 보기"></iframe>
       </div>
     </section>
 
@@ -1174,7 +1211,7 @@
       if (!section.hidden) step = Number(section.dataset.step);
     });
 
-    const canOpen = { 1: !state.running, 2: false, 3: Boolean(state.quiz) && !state.running, 4: state.graded && !state.running };
+    const canOpen = { 1: !state.running, 2: Boolean(state.quiz) && !state.running, 3: Boolean(state.quiz) && !state.running, 4: state.graded && !state.running };
     $("steps").querySelectorAll(".step").forEach((li) => {
       const n = Number(li.dataset.step);
       const icon = li.querySelector(".number-icon");
@@ -1198,6 +1235,7 @@
     const li = event.target.closest(".step");
     const step = li?.dataset.step;
     if (step === "1") show("upload");
+    if (step === "2") show("making");
     if (step === "3") showSummary();
     if (step === "4") showResult();
   });
@@ -1330,8 +1368,8 @@
     $("fileInfo").textContent = `${formatSize(file.size)} · 누르면 다른 파일로 바꿀 수 있어요`;
     if (previewUrl) URL.revokeObjectURL(previewUrl);
     previewUrl = URL.createObjectURL(file);
-    $("preview").src = `${previewUrl}#toolbar=0&navpanes=0`;
-    $("preview-wrap").hidden = false;
+    $("pdfEmbed").src = previewUrl;
+    $("pdfView").hidden = false;
     updateStartButton();
   }
 
@@ -1377,8 +1415,8 @@
   function drawJobs() {
     $("jobs").replaceChildren(...Object.entries(JOBS).map(([key, job]) =>
       el("li", { id: `job-${key}` },
-        el("span", { className: "mark", ariaHidden: "true" }),
-        el("div", {}, el("strong", { textContent: job.name }), el("p"), el("div"))
+        el("div", {}, el("strong", { textContent: job.name }), el("p"), el("div")),
+        el("span", { className: "mark", ariaHidden: "true" })
       )
     ));
   }
