@@ -73,24 +73,115 @@
   }
 
   /* ── 단계 표시 ── */
-  .steps { display: flex; gap: 8px; margin-bottom: 40px; list-style: none; }
+  .steps {
+    display: flex;
+    gap: 10px;
+    margin: 0 auto 36px;
+    padding: 0;
+    list-style: none;
+    max-width: 480px;
+  }
   .steps li { flex: 1; }
-  .steps button {
+  .steps nav {
+    display: block;
     width: 100%;
-    min-height: 44px;
-    padding: 10px 0 0;
+  }
+  .steps button {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    width: 100%;
+    min-height: 64px;
+    padding: 4px 0 0;
+    margin: 0 0 4px;
     border: 0;
-    border-top: 4px solid var(--line);
+    border-top: 3px solid var(--line);
     background: none;
     color: var(--muted);
     font: inherit;
     font-size: 0.85rem;
-    text-align: left;
+    text-align: center;
+    cursor: default;
+    transition: border-color 160ms ease-out, color 160ms ease-out;
   }
-  .steps button:enabled { cursor: pointer; }
-  .steps button:enabled:hover { color: var(--accent-text); }
-  .steps .is-done button { border-color: var(--accent); }
-  .steps .is-now button { border-color: var(--accent); color: var(--ink); font-weight: 700; }
+  .steps .is-done button,
+  .steps .is-now button {
+    cursor: pointer;
+    border-top-color: var(--accent);
+  }
+  .steps .is-now button { color: var(--ink); font-weight: 700; }
+  .steps button:hover:not(:disabled) { color: var(--accent-text); }
+
+  /* 단계 번호 배지 */
+  .steps button::before {
+    content: attr(data-step);
+    display: block;
+    width: 28px;
+    height: 28px;
+    margin: 0 auto 8px;
+    border-radius: 50%;
+    background: var(--surface);
+    color: var(--muted);
+    font-size: 0.8rem;
+    font-weight: 700;
+    line-height: 28px;
+    text-align: center;
+    border: 2px solid var(--line);
+    transition: background 160ms ease-out, color 160ms ease-out, border-color 160ms ease-out;
+  }
+  .steps .is-done button::before {
+    background: var(--accent);
+    color: #ffffff;
+    border-color: var(--accent);
+    content: "✓";
+  }
+  .steps .is-now button::before {
+    background: var(--accent);
+    color: #ffffff;
+    border-color: var(--accent);
+  }
+  .steps .is-future button::before {
+    background: var(--paper);
+    color: var(--faint);
+    border-color: var(--faint);
+  }
+
+  .steps li:last-child button { margin-bottom: 0; }
+
+  /* ── 키 상태 표시 ── */
+  #keyStatus {
+    display: inline-flex;
+    align-items: center;
+    gap: 10px;
+    font-size: 0.875rem;
+    margin-left: 4px;
+    min-height: 1.4em;
+  }
+  #keyStatus .masked-key {
+    color: var(--ink);
+    font-weight: 600;
+  }
+  #keyStatus .selected-badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    color: var(--accent-text);
+    font-size: 0.8rem;
+    font-weight: 700;
+  }
+  #keyStatus .selected-badge .dot {
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    background: var(--accent);
+    flex: none;
+  }
+  #keyStatus .key-status-text {
+    color: var(--muted);
+  }
+  #keyStatus .key-status-placeholder {
+    color: var(--faint);
+  }
 
   /* ── 버튼 ── */
   .btn {
@@ -274,10 +365,8 @@
   .zoom img { width: auto; max-width: 100%; max-height: calc(100dvh - 220px); }
 
   @container (min-width: 860px) {
-    .page:has([data-view="making"]:not([hidden]) pre) { max-width: 960px; }
     .making:has(pre) { display: grid; grid-template-columns: 3fr 2fr; gap: 32px; }
     .making pre { height: 380px; }
-    .page:has([data-view="summary"]:not([hidden])) { max-width: 960px; }
     .overview { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; }
     .overview > div { display: flex; flex-direction: column; }
     .overview .points { flex: 1; }
@@ -504,6 +593,13 @@
       </label>
       <p class="notice" id="fileError" role="alert"></p>
 
+      <div style="margin-top:20px; display:flex; align-items:center; gap:8px; flex-wrap:wrap;">
+        <input type="password" id="apiKeyInput" class="btn-text" style="flex:1; min-height:44px; padding:10px 14px; border:1px solid var(--line); border-radius:var(--radius); background:var(--paper); color:var(--ink); font:inherit; font-size:0.9375rem;" placeholder="Upstage API 키 입력" autocomplete="off">
+        <button class="btn btn-soft" id="saveKeyBtn" type="button" style="flex:none; min-height:44px; padding:0 20px;">키 저장</button>
+        <div id="keyStatus"></div>
+      </div>
+      <p class="lead" style="font-size:0.875rem; margin-top:8px;">'이 컴퓨터에 암호화해서 저장해요. 공유 컴퓨터에서는 저장하지 마세요.'</p>
+
       <div class="cta" id="startBox" hidden>
         <button class="btn" id="start" type="button">퀴즈 만들기</button>
       </div>
@@ -637,6 +733,130 @@
     running: null, // 만드는 중이면 AbortController
     view: "upload"
   };
+
+  // ── API 키 암호화 (Web Crypto API, AES-256-GCM) ──
+
+  function base64Encode(bytes) {
+    const table = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/";
+    let out = "";
+    for (let i = 0; i < bytes.length; i += 3) {
+      const b0 = bytes[i], b1 = bytes[i + 1], b2 = bytes[i + 2];
+      const n = (b0 << 16) | ((b1 ?? 0) << 8) | (b2 ?? 0);
+      out += table[(n >> 18) & 63] + table[(n >> 12) & 63] + table[(n >> 6) & 63] + table[n & 63];
+    }
+    const padding = (3 - (bytes.length % 3)) % 3;
+    return out.slice(0, out.length - padding) + "=".repeat(padding);
+  }
+
+  function base64Decode(str) {
+    const binary = atob(str.replace(/\s/g, ""));
+    const bytes = new Uint8Array(binary.length);
+    for (let i = 0; i < binary.length; i++) bytes[i] = binary.charCodeAt(i);
+    return bytes;
+  }
+
+  function maskKey(key) {
+    const at = key.indexOf("://");
+    const prefix = at >= 0 ? key.slice(0, at + 3) : "";
+    const body = at >= 0 ? key.slice(at + 3) : key;
+    if (body.length <= 8) return key;
+    return prefix + body.slice(0, 4) + "···" + body.slice(-4);
+  }
+
+  async function generateCryptoKey() {
+    const key = await crypto.subtle.generateKey({ name: "AES-GCM", length: 256 }, true, ["encrypt", "decrypt"]);
+    const raw = await crypto.subtle.exportKey("raw", key);
+    localStorage.setItem("upstage_crypto_key", base64Encode(new Uint8Array(raw)));
+  }
+
+  async function getCryptoKey() {
+    let stored;
+    try { stored = localStorage.getItem("upstage_crypto_key"); }
+    catch { throw new Error("로컬 저장소를 사용할 수 없어요."); }
+    if (!stored) { await generateCryptoKey(); }
+    const raw = base64Decode(localStorage.getItem("upstage_crypto_key"));
+    return crypto.subtle.importKey("raw", raw, { name: "AES-GCM", length: 256 }, true, ["encrypt", "decrypt"]);
+  }
+
+  async function encrypt(plainText) {
+    const key = await getCryptoKey();
+    const iv = crypto.getRandomValues(new Uint8Array(12));
+    const ciphertext = await crypto.subtle.encrypt({ name: "AES-GCM", iv }, key, new TextEncoder().encode(plainText));
+    return {
+      ciphertext: base64Encode(new Uint8Array(ciphertext)),
+      iv: base64Encode(iv)
+    };
+  }
+
+  async function decrypt(blob) {
+    const { ciphertext, iv } = JSON.parse(blob);
+    const key = await getCryptoKey();
+    const plain = await crypto.subtle.decrypt({ name: "AES-GCM", iv: base64Decode(iv) }, key, base64Decode(ciphertext));
+    return new TextDecoder().decode(plain);
+  }
+
+  // ── 키 전송 암호화 ──
+  // 서버 공개키로 키를 잠가 보낸다. 서버의 worker/src/keybox.mjs와 형식이 같아야 한다.
+
+  const toB64u = (bytes) => base64Encode(bytes).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
+  const fromB64u = (text) => Uint8Array.from(atob(text.replace(/-/g, "+").replace(/_/g, "/")), (c) => c.charCodeAt(0));
+
+  async function keyHeaders(path, plainKey) {
+    const res = await fetch("/api/pubkey", { cache: "no-store" });
+    // 이 컴퓨터에서 도는 server.mjs에는 공개키가 없다. 그때만 그대로 보낸다. 다른 주소로는 평문을 보내지 않는다.
+    if (res.status === 404 && ["localhost", "127.0.0.1"].includes(location.hostname)) return { "X-API-Key": plainKey };
+    if (!res.ok) throw new Error("공개키를 받지 못함");
+    const { kid, publicKey, now } = await res.json();
+
+    const utf8 = new TextEncoder();
+    const curve = { name: "ECDH", namedCurve: "P-256" };
+    const server = await crypto.subtle.importKey("raw", fromB64u(publicKey), curve, false, []);
+    const once = await crypto.subtle.generateKey(curve, false, ["deriveBits"]);
+    const epk = new Uint8Array(await crypto.subtle.exportKey("raw", once.publicKey));
+    const shared = await crypto.subtle.deriveBits({ name: "ECDH", public: server }, once.privateKey, 256);
+    const material = await crypto.subtle.importKey("raw", shared, "HKDF", false, ["deriveKey"]);
+    const aes = await crypto.subtle.deriveKey(
+      { name: "HKDF", hash: "SHA-256", salt: epk, info: utf8.encode("solar-quiz-key-v1") },
+      material, { name: "AES-GCM", length: 256 }, false, ["encrypt"]
+    );
+    const iv = crypto.getRandomValues(new Uint8Array(12));
+    const sealed = new Uint8Array(await crypto.subtle.encrypt(
+      { name: "AES-GCM", iv, additionalData: utf8.encode(`${kid}|${path}`) },
+      aes, utf8.encode(JSON.stringify({ key: plainKey, ts: now }))
+    ));
+    return { "X-Encrypted-Key": ["v1", kid, toB64u(epk), toB64u(iv), toB64u(sealed)].join(".") };
+  }
+
+  // 퀴즈가 끝난 뒤 서버의 지시문 개선을 한 걸음씩 진행한다. 실패해도 퀴즈 화면에는 영향이 없다.
+  let improving = false;
+  async function improveInBackground() {
+    if (improving) return;
+    improving = true;
+    try {
+      for (let step = 0; step < 6; step += 1) {
+        const plainKey = await decrypt(localStorage.getItem("upstage_api_key"));
+        const res = await fetch("/api/improve", { method: "POST", headers: await keyHeaders("/api/improve", plainKey) });
+        if (!res.ok || !(await res.json()).more) break;
+      }
+    } catch { /* 다음 퀴즈 때 이어서 한다. */ } finally {
+      improving = false;
+    }
+  }
+
+  // ── API 키 상태 확인 (페이지 로딩 시 한 번) ──
+
+  try {
+    state.apiKeySaved = localStorage.getItem("upstage_api_key") !== null;
+    state._maskedKey = localStorage.getItem("upstage_key_mask") ?? null;
+  } catch {
+    state.apiKeySaved = false;
+    state._maskedKey = null;
+    $("keyStatus").textContent = "로컬 저장소를 사용할 수 없어요.";
+    $("keyStatus").style.color = "var(--wrong)";
+    $("keyStatus").style.fontWeight = "700";
+    return;
+  }
+  renderKeyStatus();
 
   // ── 화면 바꾸기 ──
 
@@ -795,6 +1015,12 @@
     $("preview").src = `${previewUrl}#toolbar=0&navpanes=0`;
     $("preview").hidden = false;
     $("startBox").hidden = false;
+    $("start").disabled = !state.apiKeySaved;
+    if (state.apiKeySaved) {
+      $("start").title = "";
+    } else {
+      $("start").title = "PDF를 선택하고 API 키를 저장해 주세요.";
+    }
   }
 
   $("pdfInput").addEventListener("change", (event) => {
@@ -902,28 +1128,53 @@
 
     let message = "서버와 연결이 끊겼어요. 다시 시도해 주세요.";
     try {
+      const plainKey = await decrypt(localStorage.getItem("upstage_api_key"));
+      state._apiKey = plainKey;
+    } catch {
+      state.running = null;
+      $("keyStatus").textContent = "저장된 키에 문제가 있어요. API 키를 다시 입력해 저장해 주세요.";
+      $("keyStatus").style.color = "var(--wrong)";
+      $("keyStatus").style.fontWeight = "700";
+      $("jobs").querySelectorAll(".is-running").forEach((row) => {
+        row.className = "is-stopped";
+        row.querySelector("p").textContent = "여기서 멈췄어요";
+      });
+      $("makingTitle").textContent = "문제를 만들지 못했어요";
+      $("makingLead").textContent = "저장된 API 키를 읽을 수 없어요. 다시 저장해 주세요.";
+      $("tryAgain").hidden = false;
+      $("stop").textContent = "다른 PDF 올리기";
+      show("making");
+      return;
+    }
+    try {
       const response = await fetch("/api/quiz", {
         method: "POST",
-        headers: { "Content-Type": "application/pdf" },
+        headers: { "Content-Type": "application/pdf", ...await keyHeaders("/api/quiz", state._apiKey) },
         body: state.file,
         signal: run.signal
       });
       for await (const event of readLines(response.body)) {
         if (event.type === "step") onStep(event);
         if (event.type === "call") onCall(event.call);
-        if (event.type === "error") message = event.message;
+        if (event.type === "error") {
+          message = event.message;
+          improveInBackground();
+        }
         if (event.type === "published") {
           state.running = null;
           openQuiz(event.quiz);
+          improveInBackground();
           return;
         }
       }
     } catch {
       if (run.signal.aborted) return;
-      message = "서버에 연결하지 못했어요. 터미널에서 node server.mjs 를 켜고 http://localhost:8000 으로 열어 주세요.";
+      message = "서버에 연결하지 못했어요. 인터넷 연결을 확인하고 다시 시도해 주세요.";
+    } finally {
+      state._apiKey = null;
+      state.running = null;
     }
 
-    state.running = null;
     $("jobs").querySelectorAll(".is-running").forEach((row) => {
       row.className = "is-stopped";
       row.querySelector("p").textContent = "여기서 멈췄어요";
@@ -947,6 +1198,45 @@
     state.running?.abort();
     state.running = null;
     show("upload");
+  });
+
+  function renderKeyStatus() {
+    if (state._maskedKey) {
+      const mk = el("span", { className: "masked-key", textContent: state._maskedKey });
+      const dot = el("span", { className: "dot" });
+      const badgeText = el("span", { textContent: "선택됨" });
+      const badge = el("span", { className: "selected-badge" }, dot, badgeText);
+      $("keyStatus").replaceChildren(mk, badge);
+    } else if (state.apiKeySaved) {
+      $("keyStatus").replaceChildren(el("span", { className: "key-status-text", textContent: "저장된 키가 있습니다" }));
+    } else {
+      $("keyStatus").replaceChildren();
+    }
+  }
+
+  $("saveKeyBtn").addEventListener("click", async () => {
+    const raw = $("apiKeyInput").value;
+    if (!raw) {
+      $("keyStatus").textContent = "키를 입력해 주세요.";
+      $("keyStatus").style.color = "var(--wrong)";
+      $("keyStatus").style.fontWeight = "700";
+      return;
+    }
+    try {
+      const blob = await encrypt(raw);
+      localStorage.setItem("upstage_api_key", JSON.stringify(blob));
+      state.apiKeySaved = true;
+      state._maskedKey = maskKey(raw);
+      try { localStorage.setItem("upstage_key_mask", state._maskedKey); } catch { /* 마스킹 저장 실패해도 진행 */ }
+      $("apiKeyInput").value = "";
+      renderKeyStatus();
+      $("start").disabled = false;
+      $("start").title = "";
+    } catch {
+      $("keyStatus").textContent = "저장 중 오류가 발생했어요.";
+      $("keyStatus").style.color = "var(--wrong)";
+      $("keyStatus").style.fontWeight = "700";
+    }
   });
 
   // ── 3. 요약과 문제 ──
@@ -1165,9 +1455,11 @@
     $("ask").textContent = "답을 쓰고 있어요";
     $("reply").textContent = "";
     try {
+      const plainKey = await decrypt(localStorage.getItem("upstage_api_key"));
+      state._apiKey = plainKey;
       const response = await fetch("/api/ask", {
         method: "POST",
-        headers: { "Content-Type": "application/json" },
+        headers: { "Content-Type": "application/json", ...await keyHeaders("/api/ask", state._apiKey) },
         body: JSON.stringify(input)
       });
       const { answer, evidenceIds, calls = [], message } = await response.json();
@@ -1178,9 +1470,16 @@
         return;
       }
       $("reply").replaceChildren(answer, ...evidenceIds.map((id) => el("blockquote", { textContent: `요약의 근거: ${lineText(id)}` })));
-    } catch {
-      $("askError").textContent = "답을 받지 못했어요. 서버가 켜져 있는지 확인한 뒤 다시 질문해 주세요.";
+    } catch (error) {
+      if (error?.message?.includes?.("복호화") || error?.message?.includes?.("키")) {
+        $("keyStatus").textContent = "저장된 키에 문제가 있어요. API 키를 다시 입력해 저장해 주세요.";
+        $("keyStatus").style.color = "var(--wrong)";
+        $("keyStatus").style.fontWeight = "700";
+      } else {
+        $("askError").textContent = "답을 받지 못했어요. 서버가 켜져 있는지 확인한 뒤 다시 질문해 주세요.";
+      }
     } finally {
+      state._apiKey = null;
       $("ask").disabled = false;
       $("ask").textContent = "질문하기";
     }
