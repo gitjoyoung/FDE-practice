@@ -73,6 +73,15 @@ assert.equal(old.items.size, 0); assert.equal(old.state.apiKeySaved, false); ass
 const fresh = loadPage({ upstage_key_box: box, upstage_key_mask: "up_t···7890" });
 assert.equal(fresh.items.size, 2); assert.equal(fresh.state.apiKeySaved, true); assert.equal(fresh.status.rendered, true); ok("새 방식으로 저장한 봉인본은 그대로 쓴다");
 
+// 키 지우기는 이 브라우저에 남은 키 관련 항목을 모두 지우고, 다른 항목은 두는지
+{
+  const items = new Map(Object.entries({ upstage_key_box: box, upstage_key_mask: "up_t···7890", upstage_crypto_key: "aes", other_setting: "keep" }));
+  const localStorage = { getItem: (k) => items.get(k) ?? null, setItem: (k, v) => items.set(k, String(v)), removeItem: (k) => items.delete(k) };
+  const remove = new Function("localStorage", `${pick("  const KEY_BOX =", "  function base64Encode(")}\nreturn removeSavedKey;`)(localStorage);
+  remove();
+  assert.deepEqual([...items.keys()], ["other_setting"]); ok("키 지우기는 봉인본과 앞뒤 글자, 예전 흔적을 모두 지운다");
+}
+
 // 화면 코드에 푸는 열쇠가 남지 않았는지
 const script = [...html.matchAll(/<script>([\s\S]*?)<\/script>/g)].map((m) => m[1]).join("\n");
 assert.ok(!/subtle\.decrypt|["']decrypt["']/.test(script)); ok("화면 코드에 복호화가 없다");
