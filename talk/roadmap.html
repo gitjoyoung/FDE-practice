@@ -27,7 +27,8 @@
   nav a[aria-current] { background: var(--accent-soft); color: var(--accent-text); font-weight: 700; }
   a:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
 
-  ol { list-style: none; display: grid; grid-template-columns: 1.3fr 1fr 1fr; gap: 1rem; }
+  header p { margin-top: 0.3rem; color: var(--muted); }
+  ol { list-style: none; display: grid; grid-template-columns: repeat(3, 1fr); gap: 1rem; }
   li { border-radius: var(--radius); padding: 1.2rem 1.3rem; background: var(--surface); display: flex; flex-direction: column; }
   li h2 { font-size: 1rem; }
   li strong { margin: 0.3rem 0 1.2rem; font-size: 1.45rem; line-height: 1.35; letter-spacing: -0.02em; }
@@ -40,11 +41,14 @@
 </head>
 <body>
 <main>
-  <h1>일주일 안에 가장 많이 틀린 이유부터 고쳐요</h1>
+  <header>
+    <h1>가장 많이 틀린 이유부터 고쳐요</h1>
+    <p>틀린 이유 19개 중 12개가 원문 근거에서 벗어난 요약이었어요</p>
+  </header>
   <ol>
-    <li class="first"><h2>일주일 뒤</h2><strong>원문 근거에서 벗어난 요약 고치기</strong><p>틀린 이유 19개 중 12개예요. 지금은 19건 중 12건이 첫 시도에 통과해요.</p></li>
-    <li><h2>한 달 뒤</h2><strong>문항 수 늘리기</strong><p>5문제보다 많이 풀 수 있어요. 목표 문항 수는 아직이에요.</p></li>
-    <li><h2>세 달 뒤</h2><strong>다른 분야 PDF로 넓히기</strong><p>처음 보는 자료도 믿고 풀 수 있어요. 점수는 아직이에요.</p></li>
+    <li class="first"><h2>일주일 뒤</h2><strong>원문 근거에서 벗어난 요약 고치기</strong><p>첫 시도에 더 많이 통과해요</p></li>
+    <li><h2>한 달 뒤</h2><strong>문항 수 늘리기</strong><p>한 번에 5문제보다 많이 풀어요</p></li>
+    <li><h2>세 달 뒤</h2><strong>다른 분야 PDF로 넓히기</strong><p>강의가 아닌 자료로도 복습해요</p></li>
   </ol>
 </main>
 <nav aria-label="발표 순서">

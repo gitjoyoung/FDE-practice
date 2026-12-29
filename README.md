@@ -11,7 +11,7 @@
 | 앱 실행 3분 | `index.html` | 새 PDF 한 건 실행, 입력 과정, 바꾼 디자인 |
 | 검증 결과와 로드맵 1분 | `eval/score.html`, `talk/roadmap.html` | 지표로 확인한 결과, 일주일 뒤 할 일 |
 
-말할 내용은 [talk/script.md](talk/script.md)에, 질문을 받을 때 쓸 자세한 자료(14장)는 [deck.html](deck.html)에 있습니다.
+말할 내용은 [talk/script.md](talk/script.md)에, 질문을 받을 때 쓸 자세한 자료(13장)는 [deck.html](deck.html)에 있습니다.
 
 ## 왜 만들었나
 
@@ -79,7 +79,7 @@ PDF 업로드 → 파싱 → 요약 → 요약 검수 → 퀴즈 생성 → 퀴�
 ├── index.html                 # 앱 화면
 ├── worker/                    # 퀴즈 생성 서버와 자가 개선
 ├── talk/                      # 발표 화면 두 장과 대본. 앱 왼쪽 위 링크로 열림
-├── deck.html, deck.json       # 자세한 발표 자료 14장
+├── deck.html, deck.json       # 자세한 발표 자료 13장
 ├── topic.html                 # 주제 페이지
 ├── eval/score.html            # 발표 채점표
 ├── solar-agents-plan.md       # 에이전트 설계 초안
