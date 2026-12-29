@@ -22,6 +22,7 @@
     --correct: #027648;      /* green900 */
     --wrong: #d22030;        /* red700 */
     --radius: 16px;
+    --mono: ui-monospace, "SF Mono", "JetBrains Mono", Menlo, Consolas, monospace;
   }
 
   * { box-sizing: border-box; }
@@ -87,144 +88,59 @@
     white-space: nowrap;
   }
 
-  /* ── 단계 표시 (ProgressStepper 스타일) ── */
-  /* 프로그레스바와 스테퍼를 결합한 Toss ProgressStepper 디자인 */
-
+  /* ── 단계 표시 ── */
+  /* 네 칸짜리 격자. 칸 위의 막대가 진행을, 번호와 이름이 위치를 보여 준다. 지나온 칸만 누를 수 있다. */
   .steps {
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    margin: 0 auto 20px;
-    padding: 0 4px;
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 6px;
+    margin: 0 0 28px;
+    padding: 0;
     list-style: none;
-    max-width: 480px;
   }
-
-  /* 프로그레스 바 — 단계 사이 연결선 */
-  .steps .connector {
-    flex: 1;
-    height: 2px;
-    background: var(--line);
-    margin: 0 4px;
-    border-radius: 1px;
-    transition: background 200ms ease-out;
-  }
-  /* 진행 완료된 구간은 강조색으로 채움 (checkForFinish 시각화) */
-  .steps .step.is-done + .connector,
-  .steps .step.is-now + .connector {
-    background: var(--accent);
-  }
-
-  /* 단계 아이템 — 아이콘 + 라벨 */
-  .steps .step {
+  .step-btn {
+    position: relative;
     display: flex;
     flex-direction: column;
-    align-items: center;
-    gap: 8px;
-    flex: 0 0 auto;
-  }
-
-  /* NumberIcon — 원형 아이콘 (Toss icon variant 스타일) */
-  .steps .step .number-icon {
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    width: 36px;
-    height: 36px;
-    border-radius: 50%;
-    background: var(--surface);
+    align-items: flex-start;
+    gap: 2px;
+    width: 100%;
+    min-height: 48px;
+    padding: 12px 2px 4px;
+    border: 0;
+    border-radius: 0;
+    background: none;
     color: var(--muted);
     font: inherit;
-    font-size: 0.875rem;
-    font-weight: 700;
-    cursor: default;
-    transition: background 160ms ease-out, color 160ms ease-out, transform 160ms ease-out;
-    position: relative;
-    border: 2px solid var(--line);
-  }
-
-  /* 현재 단계 — 강조 (activeStepIndex) */
-  .steps .step.is-now .number-icon {
+    text-align: left;
     cursor: pointer;
-    background: var(--accent);
-    color: #ffffff;
-    border-color: var(--accent);
-    transform: scale(1.15);
-    box-shadow: 0 0 0 3px var(--accent-soft);
   }
-  .steps .step.is-now .number-icon:hover {
-    background: var(--accent-press);
-    box-shadow: 0 0 0 3px var(--accent-soft-press);
+  .step-btn::before {
+    content: "";
+    position: absolute;
+    inset: 0 0 auto;
+    height: 3px;
+    border-radius: 2px;
+    background: var(--line);
+    transition: background 200ms ease-out;
   }
-
-  /* 완료 단계 — checkForFinish: 체크 아이콘 표시 */
-  .steps .step.is-done .number-icon {
-    cursor: pointer;
-    background: var(--accent);
-    color: #ffffff;
-    border-color: var(--accent);
-  }
-  .steps .step.is-done .number-icon:hover {
-    background: var(--accent-press);
-  }
-
-  /* 비활성 단계 */
-  .steps .step .number-icon[aria-disabled="true"] {
-    cursor: default;
-    pointer-events: none;
-    opacity: 0.5;
-  }
-
-  /* 미래 단계 호버 */
-  .steps .step .number-icon:hover:not(.is-now):not(.is-done):not([aria-disabled="true"]) {
-    background: var(--surface);
-    color: var(--accent-text);
-    border-color: var(--accent-soft);
-  }
-
-  /* 포커스 — 접근성 (UX4G 권장) */
-  .steps .step .number-icon:focus-visible {
-    outline: 3px solid var(--accent);
-    outline-offset: 2px;
-    border-color: var(--accent);
-  }
-
-  /* 단계 라벨 */
-  .steps .step .step-label {
-    font-size: 0.8125rem;
-    font-weight: 500;
-    color: var(--muted);
-    text-align: center;
-    line-height: 1.3;
-    transition: color 160ms ease-out, font-weight 160ms ease-out;
-  }
-  .steps .step.is-now .step-label {
-    color: var(--ink);
-    font-weight: 700;
-  }
-  .steps .step.is-done .step-label {
-    color: var(--accent-text);
+  .step-btn:disabled { cursor: default; }
+  .step-index {
+    color: var(--faint);
+    font-family: var(--mono);
+    font-size: 0.75rem;
     font-weight: 600;
+    letter-spacing: 0.06em;
   }
-
-  /* 체크 표시 — checkForFinish: 완료 단계는 번호 대신 체크 */
-  .steps .step.is-done .number-icon .check-icon { display: block; }
-  .steps .step.is-done .number-icon .step-number { display: none; }
-
-  /* 등장 모션 (Toss staggerDelay 개념) */
-  .steps .step {
-    opacity: 0;
-    transform: translateY(6px);
-    animation: stepEnter 0.35s ease-out forwards;
-  }
-  .steps .step:nth-child(2n) { animation-delay: 0.04s; }
-  .steps .step:nth-child(2n+1) { animation-delay: 0.08s; }
-  @keyframes stepEnter {
-    to { opacity: 1; transform: translateY(0); }
-  }
-  @media (prefers-reduced-motion: reduce) {
-    .steps .step { animation: none; opacity: 1; transform: none; }
-  }
+  .step-label { font-size: 0.8125rem; font-weight: 600; line-height: 1.3; }
+  .is-done .step-btn::before, .is-now .step-btn::before { background: var(--accent); }
+  .is-done .step-btn { color: var(--accent-text); }
+  .is-done .step-index { color: var(--accent-text); }
+  .is-done .step-index::after { content: " ✓"; }
+  .is-done .step-btn:not(:disabled):hover .step-label { text-decoration: underline; text-underline-offset: 3px; }
+  .is-now .step-btn { color: var(--ink); }
+  .is-now .step-index { color: var(--accent-text); }
+  .is-now .step-label { font-weight: 700; }
 
   /* ── 키 상태 표시 ── */
   #keyStatus {
@@ -476,6 +392,10 @@
     white-space: pre-wrap;
   }
 
+  .source-fold { margin-top: 24px; }
+  .source-fold > summary { padding: 10px 0; }
+  .source-fold .source-head { margin-top: 4px; justify-content: flex-end; }
+
   /* ── 3. 요약 ── */
   .points { padding: 20px 20px 20px 40px; border-radius: var(--radius); background: var(--surface); }
   .points li + li { margin-top: 8px; }
@@ -551,8 +471,18 @@
 
   /* ── 3. 문제 ── */
   #prompt { font-size: 1.375rem; text-wrap: pretty; }
-  .meter { height: 8px; margin: 8px 0 28px; border-radius: 99px; background: var(--line); overflow: hidden; }
-  .meter div { height: 100%; border-radius: inherit; background: var(--accent); transition: width 240ms ease-out; }
+  #count { font-family: var(--mono); font-size: 0.875rem; letter-spacing: 0.04em; }
+  /* 문제 수만큼 칸을 나눈 막대. 칸 수(--n)는 스크립트가 넣는다. */
+  .meter {
+    --gap: 4px;
+    height: 6px;
+    margin: 8px 0 28px;
+    background: var(--line);
+    overflow: hidden;
+    -webkit-mask: repeating-linear-gradient(90deg, #000 0 calc(100% / var(--n, 5) - var(--gap)), transparent 0 calc(100% / var(--n, 5)));
+    mask: repeating-linear-gradient(90deg, #000 0 calc(100% / var(--n, 5) - var(--gap)), transparent 0 calc(100% / var(--n, 5)));
+  }
+  .meter div { height: 100%; background: var(--accent); transition: width 240ms ease-out; }
   fieldset { min-width: 0; margin: 24px 0 0; padding: 0; border: 0; }
   .choice {
     display: flex;
@@ -568,9 +498,9 @@
   }
   .choice:hover { background: var(--accent-soft); }
   .choice span { flex: 1; }
-  .choice::after { content: "✓"; color: var(--faint); font-weight: 700; }
+  .choice::after { content: ""; color: var(--accent); font-weight: 700; }
   .choice:has(:checked) { border-color: var(--accent); background: var(--accent-soft); font-weight: 700; }
-  .choice:has(:checked)::after { color: var(--accent); }
+  .choice:has(:checked)::after { content: "✓"; }
   .choice:has(:focus-visible) { outline: 3px solid var(--accent); outline-offset: 2px; }
 
   /* ── 4. 채점 ── */
@@ -677,6 +607,19 @@
     writing-mode: vertical-rl;
     cursor: pointer;
   }
+  /* 좁은 화면에서는 옆에 붙은 탭이 본문을 가리므로 맨 위 오른쪽에 둔다. */
+  @media (max-width: 699px) {
+    .dev-tab {
+      position: absolute;
+      top: 14px;
+      right: 16px;
+      padding: 8px 14px;
+      border-radius: 99px;
+      font-size: 0.875rem;
+      writing-mode: horizontal-tb;
+    }
+    h1 { font-size: 1.5rem; }
+  }
   .dev {
     position: fixed;
     inset: 0 0 0 auto;
@@ -775,48 +718,20 @@
   <a class="deck-link" href="deck.html" target="_blank" rel="noopener">발표 자료<span class="sr-only"> (새 탭)</span></a>
   <nav aria-label="진행 단계">
     <ol class="steps" id="steps">
-      <li class="step" data-step="1">
-        <div class="number-icon" role="button" tabindex="0" aria-label="1단계: PDF 올리기" aria-current="step">
-          <span class="step-number">1</span>
-          <span class="check-icon" hidden>✓</span>
-        </div>
-        <span class="step-label">PDF 올리기</span>
-      </li>
-      <li class="connector" aria-hidden="true"></li>
-      <li class="step" data-step="2">
-        <div class="number-icon" role="button" tabindex="0" aria-label="2단계: 만들기">
-          <span class="step-number">2</span>
-          <span class="check-icon" hidden>✓</span>
-        </div>
-        <span class="step-label">만들기</span>
-      </li>
-      <li class="connector" aria-hidden="true"></li>
-      <li class="step" data-step="3">
-        <div class="number-icon" role="button" tabindex="0" aria-label="3단계: 요약·퀴즈">
-          <span class="step-number">3</span>
-          <span class="check-icon" hidden>✓</span>
-        </div>
-        <span class="step-label">요약·퀴즈</span>
-      </li>
-      <li class="connector" aria-hidden="true"></li>
-      <li class="step" data-step="4">
-        <div class="number-icon" role="button" tabindex="0" aria-label="4단계: 채점">
-          <span class="step-number">4</span>
-          <span class="check-icon" hidden>✓</span>
-        </div>
-        <span class="step-label">채점</span>
-      </li>
+      <li class="step" data-step="1"><button class="step-btn" type="button"><span class="step-index">01</span><span class="step-label">PDF 올리기</span></button></li>
+      <li class="step" data-step="2"><button class="step-btn" type="button"><span class="step-index">02</span><span class="step-label">만들기</span></button></li>
+      <li class="step" data-step="3"><button class="step-btn" type="button"><span class="step-index">03</span><span class="step-label">요약·퀴즈</span></button></li>
+      <li class="step" data-step="4"><button class="step-btn" type="button"><span class="step-index">04</span><span class="step-label">채점</span></button></li>
     </ol>
   </nav>
 
   <main>
     <section data-view="upload" data-step="1">
-      <h1 tabindex="-1">강의 PDF를 올리면 복습 문제 5개를 만들어 드려요</h1>
-      <p class="lead">PDF 올리면 퀴즈 5문제 만들어 드려요!</p>
+      <h1 tabindex="-1">강의 PDF로 복습 문제 5개를 만들어요</h1>
 
       <label class="drop" id="drop">
         <strong id="fileName">PDF 고르기</strong>
-        <span id="fileInfo">여기로 끌어다 놓아도 돼요. 50MB, 100쪽까지 읽을 수 있어요.</span>
+        <span id="fileInfo">끌어다 놓아도 돼요 · 50MB, 100쪽까지</span>
         <input id="pdfInput" class="sr-only" type="file" accept="application/pdf,.pdf">
         <iframe class="pdf-preview" id="preview" title="올린 PDF 미리 보기" hidden></iframe>
       </label>
@@ -824,10 +739,10 @@
 
       <div class="cta" id="startBox">
         <button class="btn" id="start" type="button" disabled>퀴즈 만들기</button>
-        <button class="btn-text" id="openKeyDlg" type="button">키 설정</button>
+        <button class="btn-text" id="openKeyDlg" type="button">API 키 등록</button>
       </div>
       <div class="more">
-        <button class="btn-text" id="openSample" type="button">예시 퀴즈 바로 보기</button>
+        <button class="btn-text" id="openSample" type="button">예시 퀴즈 보기</button>
       </div>
     </section>
 
@@ -853,7 +768,7 @@
         <div><h2>무엇을 배우나요</h2><ul class="points" id="purpose"></ul></div>
         <div><h2>핵심 내용</h2><ul class="points" id="content"></ul></div>
       </div>
-      <h2>꼭 기억할 개념 5개</h2>
+      <h2>핵심 개념</h2>
       <div class="concepts" id="concepts"></div>
       <div class="cta"><button class="btn" id="toQuiz" type="button"></button></div>
     </section>
@@ -887,9 +802,9 @@
       <div id="results"></div>
 
       <div class="ask">
-      <h2><label for="question">더 궁금한 점 물어보기</label></h2>
+      <h2><label for="question">더 물어보기</label></h2>
       <form id="askForm">
-        <p class="lead">방금 읽은 요약과 푼 문제를 함께 보내서 답을 받아요.</p>
+        <p class="lead">요약과 푼 문제를 바탕으로 답해요.</p>
         <textarea id="question" placeholder="예: 1번 문제를 더 쉬운 예로 설명해 줘"></textarea>
         <button class="btn btn-soft" id="ask" type="submit">질문하기</button>
         <p class="notice" id="askError" role="alert"></p>
@@ -902,7 +817,7 @@
       </div>
       <div class="more">
         <button class="btn-text" id="retryAll" type="button">처음부터 다시 풀기</button>
-        <button class="btn-text" id="save" type="button">문제 저장하기(JSON)</button>
+        <button class="btn-text" id="save" type="button">JSON으로 저장</button>
         <button class="btn-text" id="another" type="button">다른 PDF 올리기</button>
       </div>
     </section>
@@ -929,7 +844,7 @@
       <button class="key-register-btn" id="saveKeyBtn" type="button">등록</button>
     </div>
     <div id="keyStatus"></div>
-    <p class="lead key-notice">서버만 풀 수 있게 잠가서 이 브라우저에 저장해요. 공유 컴퓨터에서는 저장하지 마세요.</p>
+    <p class="lead key-notice">서버만 풀 수 있게 잠가 이 브라우저에 둬요. 공유 컴퓨터에서는 등록하지 마세요.</p>
   </div>
   <div class="dev-scope">
     <label><input class="sr-only" type="radio" name="scope" value="here" checked><span>이 화면</span></label>
@@ -1063,7 +978,7 @@
   }
 
   if (migrated) {
-    $("keyStatus").textContent = "키를 더 안전하게 보관하도록 바뀌었어요. API 키를 한 번 더 입력해 저장해 주세요.";
+    $("keyStatus").textContent = "키 보관 방식이 바뀌었어요. API 키를 다시 등록해 주세요.";
     $("keyStatus").style.color = "var(--wrong)";
     $("keyStatus").style.fontWeight = "700";
   } else if (storageOk && state.apiKeySaved) renderKeyStatus();
@@ -1087,17 +1002,12 @@
     const canOpen = getCanOpen();
     $("steps").querySelectorAll(".step").forEach((li) => {
       const n = Number(li.dataset.step);
-      const icon = li.querySelector(".number-icon");
-      const disabled = n === step || !canOpen[n];
-      icon.setAttribute("aria-disabled", String(disabled));
-      icon.style.pointerEvents = disabled ? "none" : "";
+      const button = li.querySelector("button");
       li.classList.toggle("is-now", n === step);
       li.classList.toggle("is-done", n < step);
-      if (n === step) li.classList.remove("is-future");
-      else if (n > step) li.classList.add("is-future");
-      else li.classList.remove("is-future");
-      if (n === step) icon.setAttribute("aria-current", "step");
-      else icon.removeAttribute("aria-current");
+      button.disabled = n === step || !canOpen[n];
+      if (n === step) button.setAttribute("aria-current", "step");
+      else button.removeAttribute("aria-current");
     });
 
     window.scrollTo(0, 0);
@@ -1229,6 +1139,7 @@
     const ready = state.file && state.apiKeySaved;
     $("start").disabled = !ready;
     $("start").title = ready ? "" : "PDF와 API 키를 모두 준비해 주세요.";
+    $("openKeyDlg").textContent = state.apiKeySaved ? "API 키 바꾸기" : "API 키 등록";
   }
 
   function chooseFile(file) {
@@ -1248,7 +1159,7 @@
 
     state.file = file;
     $("fileName").textContent = file.name;
-    $("fileInfo").textContent = `${formatSize(file.size)} · 누르면 다른 파일로 바꿀 수 있어요`;
+    $("fileInfo").textContent = `${formatSize(file.size)} · 눌러서 바꾸기`;
     $("drop").classList.add("has-file");
     if (previewUrl) URL.revokeObjectURL(previewUrl);
     previewUrl = URL.createObjectURL(file);
@@ -1276,10 +1187,18 @@
     setTimeout(() => URL.revokeObjectURL(url), 1000);
   }
 
-  // PDF에서 읽은 글을 보여 주는 상자. 만드는 중과 요약 화면에서 함께 쓴다.
-  function drawSource(id, text, name) {
-    const save = el("button", { type: "button", className: "btn-text", textContent: "txt로 저장하기" });
+  // PDF에서 읽은 글을 보여 주는 상자. 만드는 중에는 펼쳐 두고, 요약 화면에서는 접어 둔다.
+  function drawSource(id, text, name, folded = false) {
+    const save = el("button", { type: "button", className: "btn-text", textContent: "txt 저장" });
     save.addEventListener("click", () => saveFile(`${name}.txt`, text, "text/plain;charset=utf-8"));
+    if (folded) {
+      $(id).replaceChildren(el("details", { className: "source-fold" },
+        el("summary", { textContent: "PDF에서 읽은 글 보기" }),
+        el("div", { className: "source-head" }, save),
+        el("pre", { tabIndex: 0, textContent: text })
+      ));
+      return;
+    }
     $(id).replaceChildren(
       el("div", { className: "source-head" }, el("h2", { textContent: "PDF에서 읽은 글" }), save),
       el("pre", { tabIndex: 0, textContent: text })
@@ -1293,7 +1212,7 @@
     summary: { name: "요약 쓰기", running: "핵심 내용과 개념 5개를 고르고 있어요", done: (e) => e.title },
     summaryCheck: { name: "요약 검사하기", running: "요약을 한 줄씩 원문과 비교하고 있어요", done: () => "모든 줄이 원문과 맞아요" },
     quiz: { name: "문제 만들기", running: "요약만 보고 풀 수 있는 문제를 쓰고 있어요", done: () => "5문제를 만들었어요" },
-    quizCheck: { name: "문제 풀어 보기", running: "정답을 모르는 AI가 요약만 보고 풀고 있어요", done: () => "5문제 모두 정답과 똑같이 풀렸어요" }
+    quizCheck: { name: "문제 풀어 보기", running: "정답을 모르는 AI가 요약만 보고 풀고 있어요", done: () => "5문제 모두 정답대로 풀렸어요" }
   };
 
   function drawJobs() {
@@ -1318,7 +1237,7 @@
     if (event.state === "start") {
       const again = isMaker && event.attempt > 1;
       const what = event.step === "quiz" ? `${event.count}문제를` : "요약을";
-      const text = again ? `걸린 이유를 알려 주고 ${what} 다시 만들고 있어요 (${event.attempt}번째)` : job.running;
+      const text = again ? `고칠 점을 반영해 ${what} 다시 만들고 있어요 (${event.attempt}번째)` : job.running;
       setJob(event.step, "is-running", text);
       $("makingStatus").textContent = `${job.name}. ${text}`;
     }
@@ -1328,7 +1247,7 @@
       setJob(event.step, "", `고칠 점 ${event.problems.length}개를 찾았어요`);
       const box = $(`job-${event.step}`).querySelector("div > div");
       box.replaceChildren(el("details", {},
-        el("summary", { textContent: "찾은 고칠 점 보기" }),
+        el("summary", { textContent: "고칠 점 보기" }),
         el("ul", {}, ...event.problems.map((p) => el("li", { textContent: p })))
       ));
     }
@@ -1355,7 +1274,7 @@
     drawJobs();
     $("makingSource").replaceChildren();
     $("makingTitle").textContent = "문제를 만들고 있어요";
-    $("makingLead").textContent = "보통 1~2분 걸려요. 이 창만 열어 두면 다른 일을 하고 와도 돼요.";
+    $("makingLead").textContent = "1~2분 걸려요. 창은 열어 두세요.";
     $("tryAgain").hidden = true;
     $("stop").textContent = "그만두기";
     show("making");
@@ -1366,13 +1285,13 @@
       headers = { "Content-Type": "application/pdf", ...keyHeaders() };
     } catch {
       state.running = null;
-      forgetKey("저장된 키에 문제가 있어요. API 키를 다시 입력해 저장해 주세요.");
+      forgetKey("API 키를 다시 등록해 주세요.");
       $("jobs").querySelectorAll(".is-running").forEach((row) => {
         row.className = "is-stopped";
         row.querySelector("p").textContent = "여기서 멈췄어요";
       });
       $("makingTitle").textContent = "문제를 만들지 못했어요";
-      $("makingLead").textContent = "저장된 API 키를 읽을 수 없어요. 다시 저장해 주세요.";
+      $("makingLead").textContent = "API 키를 다시 등록해 주세요.";
       $("tryAgain").hidden = false;
       $("stop").textContent = "다른 PDF 올리기";
       show("making");
@@ -1400,7 +1319,7 @@
       }
     } catch {
       if (run.signal.aborted) return;
-      message = "서버에 연결하지 못했어요. 인터넷 연결을 확인하고 다시 시도해 주세요.";
+      message = "서버에 연결하지 못했어요. 인터넷 연결을 확인해 주세요.";
     } finally {
       state.running = null;
     }
@@ -1436,7 +1355,7 @@
     if (state.apiKeySaved) {
       const mk = el("span", { className: "masked-key", textContent: state._maskedKey ?? "저장된 키" });
       const dot = el("span", { className: "dot" });
-      const badgeText = el("span", { textContent: "선택됨" });
+      const badgeText = el("span", { textContent: "등록됨" });
       const badge = el("span", { className: "selected-badge" }, dot, badgeText);
       $("keyStatus").replaceChildren(mk, badge);
     } else {
@@ -1463,7 +1382,7 @@
       renderKeyStatus();
       updateStartButton();
     } catch {
-      $("keyStatus").textContent = "서버에 연결하지 못해 키를 저장하지 못했어요. 인터넷 연결을 확인하고 다시 입력해 주세요.";
+      $("keyStatus").textContent = "서버에 연결하지 못해 등록하지 못했어요. 다시 시도해 주세요.";
       $("keyStatus").style.color = "var(--wrong)";
       $("keyStatus").style.fontWeight = "700";
     }
@@ -1517,8 +1436,8 @@
   function showSummary() {
     const { title, pages, summary } = state.quiz;
     $("summaryTitle").textContent = title;
-    $("summaryLead").textContent = `${pages}쪽을 읽고 정리했어요. 모든 줄을 원문과 비교해 확인했어요.`;
-    drawSource("summarySource", state.quiz.source, title);
+    $("summaryLead").textContent = `${pages}쪽 · 모든 줄을 원문과 대조했어요`;
+    drawSource("summarySource", state.quiz.source, title, true);
     for (const key of ["purpose", "content"]) {
       $(key).replaceChildren(...summary[key].map((text) => el("li", { textContent: text })));
     }
@@ -1542,7 +1461,8 @@
     const question = state.quiz.questions[index];
     const total = state.order.length;
 
-    $("count").textContent = `${total}문제 중 ${state.position + 1}번째`;
+    $("count").textContent = `${state.position + 1} / ${total}`;
+    $("meter").parentElement.style.setProperty("--n", total);
     $("meter").style.width = `${(state.position + 1) / total * 100}%`;
     $("prompt").textContent = question.prompt;
     $("choices").replaceChildren(...question.options.map((option, i) => el("label", { className: "choice" },
@@ -1551,7 +1471,7 @@
     )));
     $("quizNotice").textContent = "";
     $("next").textContent = state.position === total - 1 ? "채점하기" : "다음";
-    $("prev").textContent = state.position === 0 ? "요약 다시 보기" : "이전 문제";
+    $("prev").textContent = state.position === 0 ? "요약 보기" : "이전 문제";
     show("question");
   }
 
@@ -1628,7 +1548,7 @@
           ),
           el("p", { className: "explain", textContent: q.explanation }),
           el("details", {},
-            el("summary", { textContent: "이 문제를 검사한 근거" }),
+            el("summary", { textContent: "검사 근거" }),
             el("p", { textContent: q.solverReason }),
             ...q.evidenceIds.flatMap((id) => [
               el("blockquote", { textContent: lineText(id) }),
@@ -1704,10 +1624,10 @@
       $("reply").replaceChildren(answer, ...evidenceIds.map((id) => el("blockquote", { textContent: `요약의 근거: ${lineText(id)}` })));
     } catch (error) {
       if (!headers) { // 저장된 키가 없거나 읽지 못한 경우
-        $("askError").textContent = "저장된 키를 읽지 못했어요. PDF 올리기 화면에서 키를 다시 저장해 주세요.";
-        forgetKey("저장된 키에 문제가 있어요. API 키를 다시 입력해 저장해 주세요.");
+        $("askError").textContent = "API 키를 다시 등록해 주세요.";
+        forgetKey("API 키를 다시 등록해 주세요.");
       } else {
-        $("askError").textContent = "답을 받지 못했어요. 서버가 켜져 있는지 확인한 뒤 다시 질문해 주세요.";
+        $("askError").textContent = "답을 받지 못했어요. 잠시 뒤 다시 질문해 주세요.";
       }
     } finally {
       $("ask").disabled = false;
