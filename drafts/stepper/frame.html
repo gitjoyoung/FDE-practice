@@ -25,6 +25,7 @@
   .v-now .deck-link { display:inline-flex; align-items:center; min-height:44px; margin:-12px 0 8px -12px; padding:0 12px; border-radius:var(--radius); color:var(--accent-text); font-size:0.9375rem; font-weight:700; text-decoration:none; }
   .v-now .deck-link + .deck-link { margin-left:0; }
   .v-now .dev-tab { position:absolute; top:14px; right:16px; padding:8px 14px; border-radius:99px; }
+  @media (min-width: 700px) { .v-now .dev-tab { position:fixed; top:40%; right:0; padding:18px 7px; border-radius:10px 0 0 10px; writing-mode:vertical-rl; } }
   .v-now .steps { display:grid; grid-template-columns:repeat(4,1fr); gap:6px; margin:0 0 28px; }
   .v-now .step-btn { position:relative; display:flex; flex-direction:column; align-items:flex-start; gap:2px; width:100%; min-height:48px; padding:12px 2px 4px; border:0; background:none; color:var(--muted); text-align:left; cursor:pointer; }
   .v-now .step-btn::before { content:""; position:absolute; inset:0 0 auto; height:3px; border-radius:2px; background:var(--line); }
@@ -94,7 +95,7 @@
   .v-b .is-now .step-index, .v-b .is-now .step-label { width:auto; height:auto; overflow:visible; clip-path:none; bottom:0; }
   .v-b .is-now .step-index { left:0; color:var(--muted); font-size:0.9375rem; font-weight:600; font-variant-numeric:tabular-nums; }
   .v-b .is-now .step-index::after { content:" / 04" / ""; }
-  .v-b .is-now .step-label { left:3.4em; color:var(--ink); font-size:0.9375rem; font-weight:700; }
+  .v-b .is-now .step-label { left:4.6em; color:var(--ink); font-size:0.9375rem; font-weight:700; }
 
   /* ───────── C. 점과 선 ───────── */
   .v-c .steps { display:grid; grid-template-columns:repeat(4,1fr); margin:0 0 28px; }

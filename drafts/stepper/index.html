@@ -7,6 +7,7 @@
 <style>
   body { margin:0; padding:24px; background:#f2f4f6; color:#191f28; font-family: Pretendard,"Apple SD Gothic Neo","Noto Sans KR",system-ui,sans-serif; }
   section { margin:0 0 40px; }
+  .desk section { margin:0 0 14px; } .desk h2 { font-size:1rem; margin-bottom:4px; }
   h2 { margin:0 0 4px; font-size:1.25rem; }
   p { margin:0 0 12px; color:#4e5968; font-size:0.9375rem; }
   .row { display:flex; gap:16px; flex-wrap:wrap; align-items:flex-start; }
@@ -25,8 +26,11 @@
     ["b", "B. 진행 막대", "굵은 막대 네 칸과 지금 단계 이름 한 줄만 보여요. 가장 단순해요."],
     ["c", "C. 점과 선", "번호 원을 선으로 이어요. 지나온 원은 체크, 지금 원은 검게 빛나요."],
   ];
-  const only = new URLSearchParams(location.search).get("only");
+  const params = new URLSearchParams(location.search);
+  const only = params.get("only");
+  const shot = params.get("shot");
   const out = document.getElementById("out");
+  if (shot === "desk") document.body.classList.add("desk");
   for (const [v, name, note] of variants) {
     if (only && only !== v) continue;
     const sec = document.createElement("section");
@@ -36,6 +40,8 @@
     for (const [s, label] of [[1, "1단계"], [3, "3단계"], [4, "4단계"]]) {
       row.insertAdjacentHTML("beforeend", `<figure><figcaption>휴대폰 · ${label}</figcaption><iframe src="frame.html?v=${v}&s=${s}" width="360" height="230" onload="fit(this)" title="${name} ${label}"></iframe></figure>`);
     }
+    if (shot === "phone") { out.append(sec); continue; }
+    if (shot === "desk") { row.innerHTML = ""; row.insertAdjacentHTML("beforeend", `<iframe src="frame.html?v=${v}&s=3" width="1000" height="200" onload="fit(this)" title="${name} 데스크톱"></iframe>`); sec.querySelector("p").remove(); out.append(sec); continue; }
     row.insertAdjacentHTML("beforeend", `<figure><figcaption>넓은 화면 · 1단계</figcaption><iframe src="frame.html?v=${v}&s=1" width="640" height="230" onload="fit(this)" title="${name} 넓은 화면"></iframe></figure>`);
     out.append(sec);
   }
