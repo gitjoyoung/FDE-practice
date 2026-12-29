@@ -136,7 +136,7 @@
   .is-done .step-btn::before, .is-now .step-btn::before { background: var(--accent); }
   .is-done .step-btn { color: var(--accent-text); }
   .is-done .step-index { color: var(--accent-text); }
-  .is-done .step-index::after { content: " ✓"; }
+  .is-done .step-index::after { content: " ✓" / " 완료"; }
   .is-done .step-btn:not(:disabled):hover .step-label { text-decoration: underline; text-underline-offset: 3px; }
   .is-now .step-btn { color: var(--ink); }
   .is-now .step-index { color: var(--accent-text); }
@@ -394,6 +394,8 @@
 
   .source-fold { margin-top: 24px; }
   .source-fold > summary { padding: 10px 0; }
+  .source-fold > summary::after { content: " +"; font-family: var(--mono); }
+  .source-fold[open] > summary::after { content: " −"; }
   .source-fold .source-head { margin-top: 4px; justify-content: flex-end; }
 
   /* ── 3. 요약 ── */
@@ -1461,7 +1463,10 @@
     const question = state.quiz.questions[index];
     const total = state.order.length;
 
-    $("count").textContent = `${state.position + 1} / ${total}`;
+    $("count").replaceChildren(
+      el("span", { ariaHidden: "true", textContent: `${state.position + 1} / ${total}` }),
+      el("span", { className: "sr-only", textContent: `${total}문제 중 ${state.position + 1}번째` })
+    );
     $("meter").parentElement.style.setProperty("--n", total);
     $("meter").style.width = `${(state.position + 1) / total * 100}%`;
     $("prompt").textContent = question.prompt;
