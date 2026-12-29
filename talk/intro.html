@@ -5,55 +5,193 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>과제 소개 · 강의 PDF 복습 퀴즈</title>
 <style>
-  :root {
-    --paper: #ffffff; --surface: #f2f4f6; --ink: #191f28; --muted: #4e5968; --line: #e5e8eb;
-    --accent: #3182f6; --accent-text: #1b64da; --accent-soft: #e8f3ff; --radius: 16px;
-  }
-  * { box-sizing: border-box; margin: 0; padding: 0; }
-  /* 1280x720에서 가장 작은 글자가 24px이고, 화면이 커지면 같이 커진다. */
-  html { font-size: max(24px, min(1.875vw, 3.333vh)); }
-  body {
-    min-height: 100vh; display: flex; flex-direction: column;
-    padding: 1.6rem 2.4rem 1rem; background: var(--paper); color: var(--ink);
-    font-family: Pretendard, "Apple SD Gothic Neo", "Malgun Gothic", "Noto Sans KR", system-ui, sans-serif;
-    line-height: 1.45; word-break: keep-all; overflow-wrap: anywhere;
-  }
-  h1 { font-size: 2rem; line-height: 1.3; letter-spacing: -0.03em; }
-  h2 { font-size: 1rem; color: var(--muted); }
-  main { flex: 1; display: flex; flex-direction: column; justify-content: center; gap: 1.5rem; padding: 0.8rem 0; }
-  nav { display: flex; gap: 0.3rem; border-top: 1px solid var(--line); padding-top: 0.6rem; }
-  nav a { padding: 0.3rem 0.7rem; border-radius: var(--radius); color: var(--muted); text-decoration: none; }
-  nav a:hover { background: var(--surface); }
-  nav a[aria-current] { background: var(--accent-soft); color: var(--accent-text); font-weight: 700; }
-  a:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
-
-  .why { display: grid; grid-template-columns: 1fr 1fr; gap: 2.4rem; }
-  .why p { margin-top: 0.2rem; font-size: 1.2rem; font-weight: 600; }
-  .change { display: grid; grid-template-columns: 1fr 1fr 1.5fr; background: var(--surface); border-radius: var(--radius); padding: 1.2rem 1.6rem; }
-  .change dt { color: var(--muted); }
-  .change dd b { display: block; font-size: 2.6rem; line-height: 1.25; letter-spacing: -0.04em; font-variant-numeric: tabular-nums; white-space: nowrap; }
-  .change .now dt, .change .now b { color: var(--accent-text); }
-  @media (max-width: 899px) { html { font-size: 24px; } body { padding: 1rem; } h1 { font-size: 1.4rem; } .why, .change { grid-template-columns: 1fr; gap: 1rem; } nav { flex-wrap: wrap; } }
+  :root { --paper:#fff; --surface:#f2f4f6; --ink:#191f28; --muted:#4e5968; --line:#d1d6db; --accent:#3182f6; --accent-text:#1b64da; --accent-soft:#e8f3ff; --wrong:#d22030; --r:24px; }
+  * { margin:0; padding:0; box-sizing:border-box; }
+  html,body { width:100%; height:100%; overflow:hidden; background:var(--paper); }
+  .deck-viewport { position:fixed; inset:0; overflow:hidden; }
+  .deck-stage { position:absolute; left:0; top:0; width:1920px; height:1080px; overflow:hidden; transform-origin:0 0; background:var(--paper); }
+  /* 가장 작은 글자는 36px. 1280x720 화면에서 24px로 보인다. */
+  .slide { position:absolute; left:0; top:0; width:var(--fit-w,1920px); height:var(--fit-h,1080px); transform-origin:0 0; transform:scale(var(--fit,1)); overflow:hidden;
+    visibility:hidden; padding:96px 120px; display:flex; flex-direction:column; background:var(--paper); color:var(--ink);
+    font:400 36px/1.45 Pretendard,"Apple SD Gothic Neo","Malgun Gothic","Noto Sans KR",system-ui,sans-serif; word-break:keep-all; }
+  .slide.active { visibility:visible; z-index:1; }
+  h1 { font-size:104px; line-height:1.25; letter-spacing:-.035em; }
+  h2 { font-size:72px; line-height:1.3; letter-spacing:-.03em; }
+  h2 + p, h1 + p { margin-top:20px; color:var(--muted); font-size:40px; }
+  em { font-style:normal; color:var(--accent-text); }
+  b { font-weight:700; }
+  .body { flex:1; display:flex; align-items:center; min-height:0; }
+  .phone img { display:block; width:100%; border:2px solid var(--line); border-radius:40px; }
+  .phone figcaption { margin-top:20px; text-align:center; font-weight:700; }
+  .split { flex:1; display:grid; grid-template-columns:1fr 440px; gap:120px; align-items:center; }
+  .who { display:grid; grid-template-columns:auto 1fr; gap:12px 40px; margin-top:36px; font-size:40px; }
+  .who dt { color:var(--muted); } .who dd { font-weight:700; }
+  .bars { width:100%; display:grid; gap:44px; }
+  .bar { display:grid; grid-template-columns:300px 1fr; gap:32px; align-items:center; }
+  .bar .track { display:flex; align-items:center; gap:32px; }
+  .bar i { display:block; height:104px; border-radius:16px; background:var(--line); flex:none; }
+  .bar strong { font-size:72px; letter-spacing:-.03em; white-space:nowrap; }
+  .bar small { font-size:36px; color:var(--muted); }
+  .bar.now i { background:var(--accent); } .bar.now strong { color:var(--accent-text); font-size:96px; }
+  .shots { width:100%; display:flex; justify-content:center; align-items:center; gap:56px; }
+  .shots { margin-top:64px; } .shots .phone { width:350px; } .shots .arrow { font-size:64px; color:var(--muted); margin-top:-60px; }
+  .open { position:absolute; right:120px; top:104px; padding:20px 44px; border-radius:var(--r); background:var(--accent-text); color:#fff; font-weight:700; text-decoration:none; }
+  .open:focus-visible, .more:focus-visible { outline:6px solid var(--accent); outline-offset:4px; }
+  .points { list-style:none; display:grid; gap:52px; margin-top:64px; }
+  .points b { display:block; font-size:48px; letter-spacing:-.02em; } .points span { color:var(--muted); }
+  .result { flex:1; display:grid; grid-template-columns:1fr 1fr; gap:120px; align-items:center; }
+  .result h3 { font-size:44px; margin-bottom:36px; }
+  .dots { display:grid; grid-template-columns:repeat(7,1fr); gap:18px; max-width:700px; }
+  .dots i { aspect-ratio:1; border-radius:50%; background:var(--accent); }
+  .dots .retry { background:#a9cdfb; } .dots .fail { background:none; border:6px solid var(--wrong); }
+  .key { list-style:none; margin-top:36px; display:grid; gap:8px; }
+  .key li { display:flex; align-items:center; gap:20px; }
+  .key i { width:32px; height:32px; border-radius:50%; background:var(--accent); } .key .retry { background:#a9cdfb; } .key .fail { background:none; border:6px solid var(--wrong); }
+  .why { display:grid; gap:32px; } .why p { display:flex; justify-content:space-between; }
+  .why i { display:block; height:56px; margin-top:10px; border-radius:12px; background:var(--line); } .why .top i { background:var(--accent); } .why .top p { font-weight:700; }
+  .note { color:var(--muted); display:flex; justify-content:space-between; }
+  .more { color:var(--accent-text); font-weight:700; }
+  .road { width:100%; list-style:none; display:grid; grid-template-columns:repeat(3,1fr); gap:56px; }
+  .road li { border-top:8px solid var(--line); padding-top:36px; display:grid; grid-template-rows:auto 190px auto; }
+  .road h3 { font-size:44px; color:var(--muted); } .road strong { font-size:56px; line-height:1.3; letter-spacing:-.03em; margin-top:12px; } .road p { margin-top:24px; font-size:38px; }
+  .road .first { border-color:var(--accent); } .road .first h3 { color:var(--accent-text); }
+  .deck-nav { position:fixed; right:16px; bottom:12px; z-index:10; display:flex; align-items:center; gap:4px; color:var(--muted); font:500 14px/1 system-ui,sans-serif; }
+  .deck-nav button { width:36px; height:36px; border:0; border-radius:50%; background:none; color:inherit; font-size:20px; cursor:pointer; }
+  .deck-nav button:hover { background:var(--surface); } .deck-nav button:disabled { opacity:.3; }
+  @page { size:1920px 1080px; margin:0; }
+  @media print { html,body { width:1920px; height:auto; overflow:visible; } .deck-viewport,.deck-stage { position:static; width:auto; height:auto; overflow:visible; transform:none!important; } .slide { position:relative; visibility:visible; break-after:page; } .deck-nav { display:none; } * { print-color-adjust:exact; -webkit-print-color-adjust:exact; } }
 </style>
 </head>
 <body>
-<main>
-  <h1>강의 PDF를 올리면 복습 문제 5개가 나와요</h1>
-  <div class="why">
-    <section><h2>누가 쓰나요</h2><p>강의를 듣고 혼자 복습하려는 교육생</p></section>
-    <section><h2>지금 불편한 점</h2><p>복습 문제를 직접 만들려면 1시간쯤 걸려요</p></section>
-  </div>
-  <dl class="change">
-    <div><dt>직접 만들 때</dt><dd><b>1시간</b>어림한 시간</dd></div>
-    <div><dt>목표</dt><dd><b>3분</b>PDF 한 개</dd></div>
-    <div class="now"><dt>앱으로 재 보니</dt><dd><b>32~44초</b>37~41쪽 강의 PDF 4번</dd></div>
-  </dl>
-</main>
-<nav aria-label="발표 순서">
-  <a href="intro.html" aria-current="page">1 과제 소개</a>
-  <a href="../index.html" target="_blank" rel="noopener">2 앱 실행</a>
-  <a href="../eval/score.html">3 검증 결과</a>
-  <a href="roadmap.html">4 로드맵</a>
+<main class="deck-viewport"><div class="deck-stage" id="deckStage">
+<section class="slide active">
+<h2>복습 문제, 직접 만들면 1시간쯤 걸려요</h2>
+<dl class="who"><dt>누가 쓰나요</dt><dd>강의를 듣고 혼자 복습하려는 교육생</dd><dt>지금 불편한 점</dt><dd>복습하고 싶어도 풀 문제가 없어요</dd></dl>
+<div class="body"><div class="bars">
+<div class="bar"><span>직접 만들 때</span><div class="track"><i style="width:880px"></i><strong>1시간</strong><small>어림</small></div></div>
+<div class="bar"><span>목표</span><div class="track"><i style="width:44px"></i><strong>3분</strong></div></div>
+<div class="bar now"><span>앱으로 재 보니</span><div class="track"><i style="width:11px;border-radius:4px"></i><strong>32~44초</strong><small>37~41쪽 PDF로 4번</small></div></div>
+</div></div>
+</section>
+</div></main>
+<nav class="deck-nav" aria-label="슬라이드 넘기기" hidden style="display:none">
+  <button type="button" id="deckPrev" aria-label="이전">&#8249;</button><span class="deck-progress" id="deckProgress" aria-live="polite"></span><button type="button" id="deckNext" aria-label="다음">&#8250;</button>
 </nav>
+<!-- 슬라이드 넘기기 코드는 zarazhangrui/frontend-slides(MIT)를 고쳐 썼다. -->
+<script>
+  class SlidePresentation {
+    constructor() {
+      this.slides = Array.from(document.querySelectorAll('.deck-stage > .slide'));
+      this.stage = document.getElementById('deckStage');
+      this.progress = document.getElementById('deckProgress');
+      this.prev = document.getElementById('deckPrev');
+      this.next = document.getElementById('deckNext');
+      this.current = 0;
+      this.scale();
+      this.fit();
+      // Fonts and charts settle after first layout: measure again.
+      if (document.fonts && document.fonts.ready) document.fonts.ready.then(() => this.fit());
+      window.addEventListener('load', () => setTimeout(() => this.fit(), 350));
+      window.addEventListener('resize', () => this.scale());
+      document.addEventListener('keydown', (e) => this.onKey(e));
+      this.prev.addEventListener('click', () => this.show(this.current - 1));
+      this.next.addEventListener('click', () => this.show(this.current + 1));
+      document.querySelector('.deck-viewport').addEventListener('click', (e) => this.onClick(e));
+      window.addEventListener('hashchange', () => this.show(this.fromHash()));
+      this.setupTouch();
+      this.show(this.fromHash());
+    }
+    scale() {
+      const f = Math.min(window.innerWidth / 1920, window.innerHeight / 1080);
+      const x = (window.innerWidth - 1920 * f) / 2;
+      const y = (window.innerHeight - 1080 * f) / 2;
+      this.stage.style.transform = `translate(${x}px, ${y}px) scale(${f})`;
+    }
+    // Why a slide does not fit, or '' when it does. Two measures, both in the slide's own px (offset*, so the
+    // stage scale does not matter): in-flow blocks running into the footer row, and text, tables, charts, code
+    // or images leaving the canvas on any side. Decoration hanging off the edge on purpose is not counted.
+    overflows(slide) {
+      const style = getComputedStyle(slide), foot = getComputedStyle(slide, '::after');
+      const footer = foot.content === 'none' ? 0 : parseFloat(foot.height) + parseFloat(foot.marginTop) || 0;
+      const floor = slide.clientHeight - parseFloat(style.paddingBottom) - footer + 2;
+      for (const el of slide.children) {
+        if (el.matches('.notes, script, style') || /absolute|fixed/.test(getComputedStyle(el).position)) continue;
+        if (el.offsetHeight && el.offsetTop + el.offsetHeight > floor) return 'footer';
+      }
+      const box = slide.getBoundingClientRect(), tol = Math.max(1.5, box.width / 1920 * 3);
+      for (const el of slide.querySelectorAll('*')) {
+        if (el.closest('.notes, script, style, svg[aria-hidden="true"]')) continue;
+        const own = el.matches('canvas, table, pre, img') ||
+          Array.from(el.childNodes).some((c) => c.nodeType === 3 && c.nodeValue.trim());
+        if (!own) continue;
+        const r = el.getBoundingClientRect();
+        if (!r.width || !r.height) continue;
+        if (r.bottom > box.bottom + tol || r.top < box.top - tol || r.right > box.right + tol || r.left < box.left - tol) return 'canvas';
+      }
+      return '';
+    }
+    zoom(slide, z) {
+      for (const name of ['--fit', '--fit-w', '--fit-h']) slide.style.removeProperty(name);
+      if (z >= 1) return;
+      slide.style.setProperty('--fit', z);
+      slide.style.setProperty('--fit-w', `${1920 / z}px`);
+      slide.style.setProperty('--fit-h', `${1080 / z}px`);
+    }
+    // Safety net for content the build's height estimate missed (html slides, wrapped table cells, late fonts):
+    // shrink in 5% steps down to 60%; if that is not enough, settle at 75% and let that slide scroll.
+    // data-fit / data-overflow record what happened so a browser check can read it.
+    fit() {
+      for (const slide of this.slides) {
+        this.zoom(slide, 1);
+        slide.removeAttribute('data-overflow');
+        let z = 1;
+        while (this.overflows(slide) && z > 0.601) this.zoom(slide, z = Math.round((z - 0.05) * 100) / 100);
+        if (this.overflows(slide)) { this.zoom(slide, z = 0.75); slide.setAttribute('data-overflow', ''); }
+        if (z < 1) slide.setAttribute('data-fit', z); else slide.removeAttribute('data-fit');
+      }
+    }
+    fromHash() {
+      const n = parseInt(location.hash.slice(1), 10);
+      return Number.isFinite(n) ? n - 1 : 0;
+    }
+    onKey(e) {
+      // Leave browser shortcuts (⌘←, Alt+←) and form fields alone.
+      if (e.defaultPrevented || e.altKey || e.ctrlKey || e.metaKey) return;
+      if (e.target.closest && e.target.closest('input, textarea, select, [contenteditable]')) return;
+      if (['ArrowRight', 'ArrowDown', 'PageDown', ' '].includes(e.key)) { e.preventDefault(); this.show(this.current + 1); }
+      if (['ArrowLeft', 'ArrowUp', 'PageUp'].includes(e.key)) { e.preventDefault(); this.show(this.current - 1); }
+      if (e.key === 'Home') this.show(0);
+      if (e.key === 'End') this.show(this.slides.length - 1);
+    }
+    onClick(e) {
+      // Outer quarters of the screen turn the page; links, controls and text selection are left alone.
+      if (e.target.closest('a, button, input, select, textarea, summary, label') || String(getSelection())) return;
+      const x = e.clientX / window.innerWidth;
+      if (x < 0.25) this.show(this.current - 1);
+      else if (x > 0.75) this.show(this.current + 1);
+    }
+    setupTouch() {
+      // Only a mostly horizontal swipe turns the page, so a scrolling slide can still be scrolled.
+      let startX = null, startY = null;
+      document.addEventListener('touchstart', (e) => { startX = e.touches[0].clientX; startY = e.touches[0].clientY; }, { passive: true });
+      document.addEventListener('touchend', (e) => {
+        if (startX === null) return;
+        const dx = e.changedTouches[0].clientX - startX, dy = e.changedTouches[0].clientY - startY;
+        if (Math.abs(dx) > 40 && Math.abs(dx) > Math.abs(dy) * 1.5) this.show(this.current + (dx < 0 ? 1 : -1));
+        startX = null;
+      });
+    }
+    show(i) {
+      this.current = Math.max(0, Math.min(i, this.slides.length - 1));
+      this.slides.forEach((s, n) => s.classList.toggle('active', n === this.current));
+      this.progress.textContent = `${this.current + 1} / ${this.slides.length}`;
+      this.prev.disabled = this.current === 0;
+      this.next.disabled = this.current === this.slides.length - 1;
+      // Hash keeps the slide across reloads; sandboxed (opaque-origin) frames may refuse it.
+      try { history.replaceState(null, '', `#${this.current + 1}`); } catch (_) { /* in-memory only */ }
+    }
+  }
+  new SlidePresentation();
+</script>
 </body>
 </html>

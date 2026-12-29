@@ -3,15 +3,15 @@
 강의 PDF를 올리면 요약과 4지선다 문제 5개, 정답과 해설을 만들어 주는 웹 앱입니다. 강의를 듣고 혼자 복습하려는 교육생을 위해 만들었습니다.
 
 - 앱: https://solar-quiz-worker.githuborigin.workers.dev
-- 발표: [talk/intro.html](talk/intro.html)에서 시작합니다. 아래 순서 링크로 넘어갑니다.
+- 발표 자료: [deck.html](https://gitjoyoung.github.io/FDE-practice/deck.html) (6장, 좌우 화살표로 넘깁니다)
 
-| 순서 | 화면 | 내용 |
+| 순서 | 슬라이드 | 내용 |
 |---|---|---|
-| 과제 소개 1분 | `talk/intro.html` | 사용자, 지금 불편한 점, 바뀌는 숫자 |
-| 앱 실행 3분 | `index.html` | 새 PDF 한 건 실행, 입력 과정, 바꾼 디자인 |
-| 검증 결과와 로드맵 1분 | `eval/score.html`, `talk/roadmap.html` | 지표로 확인한 결과, 일주일 뒤 할 일 |
+| 과제 소개 1분 | 1~2장 | 사용자, 지금 불편한 점, 바뀌는 숫자 |
+| 앱 실행 3분 | 3~4장, 앱 | 새 PDF 한 건 실행, 입력 과정, 바꾼 디자인 |
+| 검증 결과와 로드맵 1분 | 5~6장 | 지표로 확인한 결과, 일주일 뒤 할 일 |
 
-말할 내용은 [talk/script.md](talk/script.md)에, 질문을 받을 때 쓸 자세한 자료(13장)는 [deck.html](deck.html)에 있습니다.
+말할 내용은 [talk/script.md](talk/script.md)에 있습니다. `talk/intro.html`과 `talk/roadmap.html`은 2장과 6장을 한 화면씩 따로 연 것입니다.
 
 ## 왜 만들었나
 
@@ -78,8 +78,8 @@ PDF 업로드 → 파싱 → 요약 → 요약 검수 → 퀴즈 생성 → 퀴�
 .
 ├── index.html                 # 앱 화면
 ├── worker/                    # 퀴즈 생성 서버와 자가 개선
-├── talk/                      # 발표 화면 두 장과 대본. 앱 왼쪽 위 링크로 열림
-├── deck.html, deck.json       # 자세한 발표 자료 13장
+├── deck.html                  # 발표 자료 6장. 앱 왼쪽 위 링크로 열림
+├── talk/                      # 과제 소개와 로드맵 한 화면씩, 발표 대본
 ├── topic.html                 # 주제 페이지
 ├── eval/score.html            # 발표 채점표
 ├── solar-agents-plan.md       # 에이전트 설계 초안
