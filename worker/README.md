@@ -7,15 +7,17 @@ Cloudflare Worker로 올린 퀴즈 생성 서버. PDF를 받아 검사를 통과
 - D1: `solar-quiz-db` (binding `DB`)
 
 ## 키 보호
-브라우저가 `GET /api/pubkey`의 공개키로 Upstage 키를 암호화해 `x-encrypted-key` 헤더로 보낸다(ECDH P-256 + HKDF + AES-GCM). 평문 `x-api-key`는 받지 않는다.
-암호문은 주소마다 따로 만들고 5분 뒤 만료된다. Worker는 처리하는 동안만 키를 메모리에 두고 D1과 로그에 남기지 않는다.
+브라우저는 키를 입력받는 순간 `GET /api/pubkey`의 공개키로 한 번만 봉인하고(ECDH P-256 + HKDF + AES-GCM), 봉인본만 localStorage `upstage_key_box`에 둔다. 브라우저에는 푸는 열쇠가 없다. 요청마다 봉인본을 그대로 `x-encrypted-key: v2.<kid>.<일회용 공개키>.<iv>.<암호문>` 헤더로 보낸다. 평문 `x-api-key`는 받지 않는다.
+봉인본 안에는 서버가 알려 준 발급 시각이 들어 있고, `keybox.mjs`의 `SEALED_KEY_MAX_AGE_MS`(30일)가 지나면 `KEY_EXPIRED`로 거절한다. 봉인본은 주소나 요청 시각에 묶이지 않아서, 훔친 사람은 만료 전까지 그대로 요청에 쓸 수 있다(키 자체는 못 본다).
+개인키를 바꾸면 저장된 봉인본은 `KEY_ROTATED`가 되고, 화면은 봉인본을 지우고 키를 다시 입력받는다. 예전 방식(브라우저 AES 키, `upstage_crypto_key`)으로 저장된 키도 지우고 다시 입력받는다.
+Worker는 처리하는 동안만 키를 메모리에 두고 D1과 로그에 남기지 않는다.
 개인키는 Worker secret `KEYBOX_PRIVATE_JWK`에만 있다. 교체: `node test/new-keypair.mjs | npx wrangler secret put KEYBOX_PRIVATE_JWK`
 
 ## 라우트
 | 방법 | 주소 | 설명 |
 |---|---|---|
 | GET | / | 화면 (루트의 index.html). 배포할 때 deck.html, talk/, eval/score.html과 함께 public/으로 복사된다 |
-| GET | /api/pubkey | 암호화용 공개키 |
+| GET | /api/pubkey | 봉인용 공개키와 서버 시각 |
 | POST | /api/quiz | PDF. NDJSON으로 진행 상황을 보내고 마지막 줄에 퀴즈 |
 | POST | /api/ask | 채점 뒤 질문 답하기 |
 | GET | /api/quizzes | 최근 퀴즈 50개. 키 없이 누구나 조회 `{ quizzes: [{ id, title, pages, questionCount, createdAt }] }` |
@@ -46,6 +48,7 @@ node test/mock-upstage.mjs                # 다른 터미널
 npx wrangler dev --port 8787              # 다른 터미널
 MOCK_LOG=http://127.0.0.1:9999/__log node test/flow.mjs http://127.0.0.1:8787  # 빈 DB에서 돌린다
 ```
+키 봉인만 확인할 때는 wrangler 없이 `node test/keybox.test.mjs` 를 돌린다.
 
 ## 알아 둘 것
 - `quizzes` 테이블에는 완성된 퀴즈(PDF에서 읽은 글 포함)가 키마다 최근 50개 남는다. 제목, 요약, 문제, 근거 문장은 누구나 볼 수 있다. 주인은 Upstage 키의 해시로 구분하므로 키를 바꾸면 예전 퀴즈를 지울 수 없다.

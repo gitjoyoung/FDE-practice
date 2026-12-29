@@ -5,7 +5,8 @@
   "scripts": {
     "dev": "wrangler dev",
     "deploy": "wrangler deploy",
-    "test:mock": "node test/mock-upstage.mjs"
+    "test:mock": "node test/mock-upstage.mjs",
+    "test:keybox": "node test/keybox.test.mjs"
   },
   "devDependencies": {
     "wrangler": "^4"

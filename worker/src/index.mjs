@@ -3,7 +3,7 @@
 // GET /api/pubkey, POST /api/quiz (NDJSON), POST /api/ask, GET /api/status
 // GET /api/quizzes (목록), GET /api/quizzes/<id>: 키 없이 조회. DELETE /api/quizzes/<id>: 만든 사람만
 // Cron(10분마다): 자가개선 한 걸음. 사용자 키가 아니라 운영자 키(secret UPSTAGE_API_KEY)만 쓴다.
-// 사용자의 키는 암호문(x-encrypted-key)으로만 받고 저장하지 않는다 (keybox.mjs).
+// 사용자의 키는 브라우저가 저장해 둔 봉인본(x-encrypted-key)으로만 받고, 서버에는 저장하지 않는다 (keybox.mjs).
 import { answerQuestion, createUpstage, QUESTION_SCHEMA, QuizError, schemaProblem, setUpstageBase, createQuiz } from "./pipeline.mjs";
 import { deleteQuiz, getQuiz, listQuizzes, saveQuiz } from "./quizzes.mjs";
 import { KeyBoxError, openKey, publicKeyInfo } from "./keybox.mjs";
