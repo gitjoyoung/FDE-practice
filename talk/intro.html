@@ -45,7 +45,10 @@
   .key li { display:flex; align-items:center; gap:20px; }
   .key i { width:32px; height:32px; border-radius:50%; background:var(--accent); } .key .retry { background:#a9cdfb; } .key .fail { background:none; border:6px solid var(--wrong); }
   .key.row { display:flex; gap:64px; margin-top:24px; }
-  .checks h3 { font-size:44px; } .checks ol { list-style:none; display:grid; grid-template-columns:repeat(3,1fr); gap:56px; margin-top:28px; }
+  .roles { width:100%; margin-top:36px; border-collapse:collapse; } .roles tr { border-top:2px solid var(--line); } .roles td, .roles th { height:88px; text-align:left; vertical-align:middle; }
+  .roles .no { width:72px; color:var(--muted); } .roles th { width:460px; font-size:42px; letter-spacing:-.02em; } .roles .tag { text-align:right; } .roles .tag span { display:inline-block; padding:6px 24px; border-radius:16px; background:var(--surface); color:var(--muted); font-weight:700; }
+  .roles .make span { background:var(--accent-text); color:#fff; } .roles .check span { background:var(--accent-soft); color:var(--accent-text); }
+  .checks { width:100%; } .checks ol { list-style:none; display:grid; grid-template-columns:repeat(3,1fr); gap:56px; margin-top:28px; }
   .checks li { border-top:6px solid var(--accent); padding-top:20px; } .checks li b { display:block; font-size:44px; } .checks span { color:var(--muted); }
   .checks p { margin-top:36px; } .checks p b { margin-right:20px; color:var(--accent-text); }
   .note { color:var(--muted); display:flex; justify-content:space-between; }
@@ -64,7 +67,7 @@
 <body>
 <main class="deck-viewport"><div class="deck-stage" id="deckStage">
 <section class="slide active">
-<h2>복습 문제, 직접 만들면 1시간쯤 걸려요</h2>
+<h2>강의 PDF를 올리면 <em>복습 문제 5개</em>가 나와요</h2>
 <dl class="who"><dt>누가 쓰나요</dt><dd>강의를 듣고 혼자 복습하려는 교육생</dd><dt>지금 불편한 점</dt><dd>복습하고 싶어도 풀 문제가 없어요</dd></dl>
 <div class="body"><div class="bars">
 <div class="bar"><span>직접 만들 때</span><div class="track"><i style="width:880px"></i><strong>1시간</strong><small>어림</small></div></div>

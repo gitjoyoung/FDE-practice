@@ -45,7 +45,10 @@
   .key li { display:flex; align-items:center; gap:20px; }
   .key i { width:32px; height:32px; border-radius:50%; background:var(--accent); } .key .retry { background:#a9cdfb; } .key .fail { background:none; border:6px solid var(--wrong); }
   .key.row { display:flex; gap:64px; margin-top:24px; }
-  .checks h3 { font-size:44px; } .checks ol { list-style:none; display:grid; grid-template-columns:repeat(3,1fr); gap:56px; margin-top:28px; }
+  .roles { width:100%; margin-top:36px; border-collapse:collapse; } .roles tr { border-top:2px solid var(--line); } .roles td, .roles th { height:88px; text-align:left; vertical-align:middle; }
+  .roles .no { width:72px; color:var(--muted); } .roles th { width:460px; font-size:42px; letter-spacing:-.02em; } .roles .tag { text-align:right; } .roles .tag span { display:inline-block; padding:6px 24px; border-radius:16px; background:var(--surface); color:var(--muted); font-weight:700; }
+  .roles .make span { background:var(--accent-text); color:#fff; } .roles .check span { background:var(--accent-soft); color:var(--accent-text); }
+  .checks { width:100%; } .checks ol { list-style:none; display:grid; grid-template-columns:repeat(3,1fr); gap:56px; margin-top:28px; }
   .checks li { border-top:6px solid var(--accent); padding-top:20px; } .checks li b { display:block; font-size:44px; } .checks span { color:var(--muted); }
   .checks p { margin-top:36px; } .checks p b { margin-right:20px; color:var(--accent-text); }
   .note { color:var(--muted); display:flex; justify-content:space-between; }
