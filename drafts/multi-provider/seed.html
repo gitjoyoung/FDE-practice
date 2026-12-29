@@ -1,0 +1,15 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>미리보기용 가짜 키 넣기</title>
+<p>미리보기용 가짜 값(진짜 키 아님)을 넣고 앱으로 이동합니다.</p>
+<script>
+  // 시안 확인용. 봉인본 자리에 가짜 문자열을, 앞뒤 글자 자리에 가짜 마스크를 넣는다.
+  const sha = new URLSearchParams(location.search).get("sha");
+  localStorage.setItem("upstage_key_box", "v2.preview");
+  localStorage.setItem("upstage_key_mask", "up_d···1234");
+  localStorage.setItem("chat_key_box_claude", "v2.preview");
+  localStorage.setItem("chat_key_mask_claude", "sk-a···f9Qe");
+  localStorage.setItem("chat_provider", "claude");
+  localStorage.setItem("chat_model", "claude-sonnet-5-6");
+  location.replace(`/gitjoyoung/FDE-practice/${sha}/index.html`);
+</script>
