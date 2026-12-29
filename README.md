@@ -1,66 +1,91 @@
-# solar-agents-plan
+# 강의 PDF 복습 퀴즈
 
-Solar AI 에이전트를 위한 퀴즈 파이프라인 프로젝트.
+강의 PDF를 올리면 요약과 4지선다 문제 5개, 정답과 해설을 만들어 주는 웹 앱입니다. 강의를 듣고 혼자 복습하려는 교육생을 위해 만들었습니다.
 
-PDF 한 개를 업로드하면 Upstage Document Digitization API로 텍스트를 추출하고, Solar 모델로 요약·문제·해설을 만들어 검증된 퀴즈를 발행하는 서버 애플리케이션입니다.
+- 앱: https://solar-quiz-worker.githuborigin.workers.dev
+- 발표: [talk/intro.html](talk/intro.html)에서 시작합니다. 아래 순서 링크로 넘어갑니다.
 
-## 프로젝트 구조
+| 순서 | 화면 | 내용 |
+|---|---|---|
+| 과제 소개 1분 | `talk/intro.html` | 사용자, 지금 불편한 점, 바뀌는 숫자 |
+| 앱 실행 3분 | `index.html` | 새 PDF 한 건 실행, 입력 과정, 바꾼 디자인 |
+| 검증 결과와 로드맵 1분 | `eval/score.html`, `talk/roadmap.html` | 지표로 확인한 결과, 일주일 뒤 할 일 |
+
+말할 내용은 [talk/script.md](talk/script.md)에, 질문을 받을 때 쓸 자세한 자료(14장)는 [deck.html](deck.html)에 있습니다.
+
+## 왜 만들었나
+
+강의는 금방 잊히고, 복습 문제를 직접 만들려면 1시간쯤 걸립니다. 이 일을 3분 안에 끝내는 것이 목표입니다.
+
+| 성공 기준 | 지금 상태 |
+|---|---|
+| 3분 안에 끝난다 | 37~41쪽 강의 PDF 4번에 32~44초 |
+| 정답마다 본문 근거가 있다 | 개념마다 원문 구절을 붙이고, 원문에 없으면 다시 만듦 |
+| 요약은 원문의 절반을 넘지 않는다 | 목적 3문장, 내용 3문장, 개념 5개로 고정. 길이 비율은 자동으로 검사하지 않음 |
+
+## 어떻게 동작하나
+
+```
+PDF 업로드 → 파싱 → 요약 → 요약 검수 → 퀴즈 생성 → 퀴즈 검증 → 화면 표시 → 풀이·채점
+```
+
+| 단계 | 보는 것 | 하는 일 |
+|---|---|---|
+| 파싱 | PDF | Upstage Document Parse로 글자 추출 |
+| 요약 | PDF 글 | 목적, 내용, 핵심 개념 5개 정리 |
+| 요약 검수 | PDF 글, 요약 | 원문과 다르거나 원문에 없는 내용 거르기 |
+| 퀴즈 생성 | 요약 | 4지선다 5문제와 해설 만들기 |
+| 퀴즈 검증 | 요약, 문제 | 문제를 직접 풀어 정답과 형식 확인 |
+
+검수에서 떨어지면 이유를 붙여 다시 만듭니다. 요약과 퀴즈 각각 최대 3번입니다.
+
+### 프롬프트 자가 개선
+
+검수에서 떨어진 이유를 DB에 모읍니다. 한 단계에 5개 이상 쌓이면 10분마다 도는 cron이 새 프롬프트를 만들고, 저장된 자료 3개로 기존 것과 점수를 비교합니다. 0.05점 이상 오를 때만 바꿉니다.
+
+2026-12-29 기준으로 한 번 시도했습니다. 새 프롬프트가 0.87점으로 기존 1.00점보다 낮아 바꾸지 않았습니다.
+
+## 사용 방법
+
+1. [앱](https://solar-quiz-worker.githuborigin.workers.dev)을 열거나 `index.html`을 브라우저로 엽니다.
+2. 키 설정에서 본인의 Upstage API 키를 등록합니다.
+3. PDF를 올리고 퀴즈 만들기를 누릅니다.
+
+50MB, 100쪽까지 읽습니다. 스캔한 PDF와 그림 속 내용은 읽지 못합니다.
+
+## 기술 구성
+
+| 부분 | 사용한 것 |
+|---|---|
+| 화면 | HTML 파일 하나 (`index.html`) |
+| 서버 | Cloudflare Workers |
+| DB | Cloudflare D1 (SQLite). 프롬프트, 검사 기준, 실패 기록, 퀴즈 저장 |
+| AI | Upstage Document Parse, `solar-pro-4` |
+
+서버 설정, API 목록, 로컬 테스트 방법은 [worker/README.md](worker/README.md)에 있습니다.
+
+## 저장하는 것
+
+- API 키: 이 브라우저에 암호화해 저장하고, 서버로 보낼 때도 암호화합니다. 서버 DB에는 키 대신 해시만 남깁니다.
+- 퀴즈: 완성된 퀴즈를 DB에 저장합니다. 제목, 요약, 문제, 정답은 주소를 아는 누구나 `/api/quizzes`로 볼 수 있습니다.
+- PDF: 파일은 저장하지 않습니다. 추출한 글은 완성된 퀴즈와 함께 저장하고, 자가 개선 시험용으로도 최근 12개를 둡니다.
+
+민감한 PDF는 올리지 마세요.
+
+## 폴더 구조
 
 ```
 .
-├── server.mjs              # HTTP 서버 (포트 8000)
-├── quiz-pipeline.mjs       # 퀴즈 생성 파이프라인 핵심 로직
-├── pdf-pages.mjs           # PDF 페이지 렌더링
-├── pdf-pages.jxa.js        # macOS 자동화 스크립트
-├── index.html              # 웹 UI
-├── app/index.html          # 앱 페이지
-├── AGENTS.md               # 에이전트 작업 규칙
-├── solar-agents-plan.md    # 퀴즈 JSON 형식·7개 에이전트 입출력 설계
-├── solar-agents-plan-v2.md # v2 설계 문서
-├── .env.example            # 환경변수 예시 (UPSTAGE_API_KEY)
-├── .gitignore
-└── quiz/                   # 퀴즈 샘플·작업 파일
+├── index.html                 # 앱 화면
+├── worker/                    # 퀴즈 생성 서버와 자가 개선
+├── talk/                      # 발표 화면 두 장과 대본. 앱 왼쪽 위 링크로 열림
+├── deck.html, deck.json       # 자세한 발표 자료 14장
+├── topic.html                 # 주제 페이지
+├── eval/score.html            # 발표 채점표
+├── solar-agents-plan.md       # 에이전트 설계 초안
+├── solar-agents-plan-v2.md    # 에이전트 설계 v2
+├── test-*                     # 퀴즈 시험 결과
+└── AGENTS.md                  # 에이전트 작업 규칙
 ```
 
-## 퀴즈 파이프라인 흐름
-
-```
-PDF 업로드 → 읽기(parse) → 요약 → 요약 검사 → 문제 생성 → 문제 검사 → 발행
-```
-
-- 검사에서 떨어지면 이유를 붙여 다시 생성 (최대 3회 재시도)
-- 최종 결과물은 `PUBLISHED_SCHEMA` 기준 퀴즈 JSON
-
-## 퀴즈 JSON 형식 (PUBLISHED_SCHEMA)
-
-| 필드 | 설명 |
-|---|---|
-| version | 스키마 버전 (1) |
-| title | 자료 제목 (20자 안팎) |
-| pages | PDF 쪽 수 |
-| source | PDF 텍스트 |
-| summary | purpose(3문장)·content(3문장)·concepts(5개) |
-| questions | 5문제 (개념 K1~K5, 선택지 4개, 정답·해설·근거 포함) |
-| attempts | 요약·퀴즈 재시도 횟수 |
-
-## 시작하기
-
-1. `.env.example`을 복사해 `.env`를 만들고 `UPSTAGE_API_KEY`를 설정
-2. 서버 실행: `node server.mjs` (기본 포트 8000)
-3. `index.html` 또는 `app/index.html`에서 PDF 업로드
-
-## 환경변수
-
-| 변수 | 설명 |
-|---|---|
-| `UPSTAGE_API_KEY` | Upstage API 인증 키 (필수) |
-| `PORT` | 서버 포트 (기본 8000) |
-
-## 설계 문서
-
-- `solar-agents-plan.md`: 퀴즈 JSON 필드 구조, 7개 에이전트 입출력·실패 전달표, Solar 모델 예방 지점
-- `solar-agents-plan-v2.md`: v2 설계
-
-## 라이선스
-
-이 프로젝트의 라이선스 정보는 저장소 내 LICENSE 파일을 참고하세요.
+GitHub Pages는 루트를 그대로 내보내므로 `index.html`은 루트에 둡니다.

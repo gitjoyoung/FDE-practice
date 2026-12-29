@@ -1,0 +1,59 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>과제 소개 · 강의 PDF 복습 퀴즈</title>
+<style>
+  :root {
+    --paper: #ffffff; --surface: #f2f4f6; --ink: #191f28; --muted: #4e5968; --line: #e5e8eb;
+    --accent: #3182f6; --accent-text: #1b64da; --accent-soft: #e8f3ff; --radius: 16px;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  /* 1280x720에서 가장 작은 글자가 24px이고, 화면이 커지면 같이 커진다. */
+  html { font-size: max(24px, min(1.875vw, 3.333vh)); }
+  body {
+    min-height: 100vh; display: flex; flex-direction: column;
+    padding: 1.6rem 2.4rem 1rem; background: var(--paper); color: var(--ink);
+    font-family: Pretendard, "Apple SD Gothic Neo", "Malgun Gothic", "Noto Sans KR", system-ui, sans-serif;
+    line-height: 1.45; word-break: keep-all; overflow-wrap: anywhere;
+  }
+  h1 { font-size: 2rem; line-height: 1.3; letter-spacing: -0.03em; }
+  h2 { font-size: 1rem; color: var(--muted); }
+  main { flex: 1; display: flex; flex-direction: column; justify-content: center; gap: 1.5rem; padding: 0.8rem 0; }
+  nav { display: flex; gap: 0.3rem; border-top: 1px solid var(--line); padding-top: 0.6rem; }
+  nav a { padding: 0.3rem 0.7rem; border-radius: var(--radius); color: var(--muted); text-decoration: none; }
+  nav a:hover { background: var(--surface); }
+  nav a[aria-current] { background: var(--accent-soft); color: var(--accent-text); font-weight: 700; }
+  a:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
+
+  .why { display: grid; grid-template-columns: 1fr 1fr; gap: 2.4rem; }
+  .why p { margin-top: 0.2rem; font-size: 1.2rem; font-weight: 600; }
+  .change { display: grid; grid-template-columns: 1fr 1fr 1.5fr; background: var(--surface); border-radius: var(--radius); padding: 1.2rem 1.6rem; }
+  .change dt { color: var(--muted); }
+  .change dd b { display: block; font-size: 2.6rem; line-height: 1.25; letter-spacing: -0.04em; font-variant-numeric: tabular-nums; white-space: nowrap; }
+  .change .now dt, .change .now b { color: var(--accent-text); }
+  @media (max-width: 899px) { html { font-size: 24px; } body { padding: 1rem; } h1 { font-size: 1.4rem; } .why, .change { grid-template-columns: 1fr; gap: 1rem; } nav { flex-wrap: wrap; } }
+</style>
+</head>
+<body>
+<main>
+  <h1>강의 PDF를 올리면 복습 문제 5개가 나와요</h1>
+  <div class="why">
+    <section><h2>누가 쓰나요</h2><p>강의를 듣고 혼자 복습하려는 교육생</p></section>
+    <section><h2>지금 불편한 점</h2><p>복습 문제를 직접 만들려면 1시간쯤 걸려요</p></section>
+  </div>
+  <dl class="change">
+    <div><dt>직접 만들 때</dt><dd><b>1시간</b>어림한 시간</dd></div>
+    <div><dt>목표</dt><dd><b>3분</b>PDF 한 개</dd></div>
+    <div class="now"><dt>앱으로 재 보니</dt><dd><b>32~44초</b>37~41쪽 강의 PDF 4번</dd></div>
+  </dl>
+</main>
+<nav aria-label="발표 순서">
+  <a href="intro.html" aria-current="page">1 과제 소개</a>
+  <a href="../index.html" target="_blank" rel="noopener">2 앱 실행</a>
+  <a href="../eval/score.html">3 검증 결과</a>
+  <a href="roadmap.html">4 로드맵</a>
+</nav>
+</body>
+</html>

@@ -1,0 +1,221 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>1주차 회고 · 인터뷰 주제</title>
+<style>
+  :root {
+    --paper: #ffffff;
+    --surface: #f2f4f6;
+    --ink: #191f28;
+    --muted: #4e5968;
+    --line: #e5e8eb;
+    --faint: #b0b8c1;
+    --accent: #3182f6;
+    --accent-press: #2272eb;
+    --accent-text: #1b64da;
+    --accent-soft: #e8f3ff;
+    --radius: 16px;
+    --font: -apple-system, BlinkMacSystemFont, "Segoe UI", "Apple SD Gothic Neo", "Malgun Gothic", "Noto Sans KR", sans-serif;
+  }
+
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    background: var(--paper);
+    color: var(--ink);
+    font-family: var(--font);
+    font-size: 1rem;
+    line-height: 1.6;
+  }
+
+  .wrap {
+    max-width: 680px;
+    margin: 0 auto;
+    padding: 40px 24px 56px;
+  }
+
+  .kicker {
+    margin: 0 0 6px;
+    color: var(--accent);
+    font-size: 0.8125rem;
+    font-weight: 700;
+    letter-spacing: 0.04em;
+  }
+  h1 {
+    margin: 0 0 12px;
+    font-size: 1.75rem;
+    font-weight: 700;
+    line-height: 1.35;
+    letter-spacing: -0.02em;
+  }
+  .sub {
+    margin: 0 0 28px;
+    color: var(--muted);
+    font-size: 0.9375rem;
+  }
+
+  .card {
+    background: var(--surface);
+    border-radius: var(--radius);
+    padding: 24px;
+    margin-bottom: 20px;
+  }
+  .card h2 {
+    margin: 0 0 12px;
+    font-size: 0.875rem;
+    font-weight: 700;
+    color: var(--muted);
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+  }
+  .card p { margin: 0; }
+
+  .clock {
+    display: flex;
+    align-items: baseline;
+    gap: 8px;
+    margin: 0;
+  }
+  .clock-time {
+    font-size: 2.25rem;
+    font-weight: 700;
+    font-variant-numeric: tabular-nums;
+    color: var(--accent);
+    line-height: 1;
+  }
+  .clock-label {
+    font-size: 0.9375rem;
+    color: var(--muted);
+  }
+
+  .goals {
+    background: var(--paper);
+    border: 1px solid var(--line);
+    border-radius: var(--radius);
+    padding: 20px 24px;
+  }
+  .goals h2 {
+    margin: 0 0 12px;
+    font-size: 0.875rem;
+    font-weight: 700;
+    color: var(--muted);
+    letter-spacing: 0.04em;
+  }
+  .goal {
+    display: flex;
+    gap: 10px;
+    padding: 8px 0;
+    border-bottom: 1px solid var(--line);
+    align-items: flex-start;
+  }
+  .goal:last-child { border-bottom: 0; }
+  .goal-icon {
+    flex: none;
+    width: 22px;
+    height: 22px;
+    border-radius: 50%;
+    background: var(--accent-soft);
+    color: var(--accent);
+    display: grid;
+    place-items: center;
+    font-size: 0.75rem;
+    font-weight: 700;
+    margin-top: 2px;
+  }
+  .goal-text { font-size: 0.9375rem; }
+
+  .checklist {
+    list-style: none;
+    padding: 0;
+    margin: 16px 0 0;
+  }
+  .checklist li {
+    display: flex;
+    gap: 10px;
+    padding: 8px 0;
+    align-items: flex-start;
+  }
+  .checklist-box {
+    flex: none;
+    width: 18px;
+    height: 18px;
+    border: 2px solid var(--line);
+    border-radius: 4px;
+    margin-top: 2px;
+  }
+  .checklist-text { font-size: 0.9375rem; color: var(--muted); }
+
+  .notice {
+    margin: 0;
+    padding: 12px 16px;
+    background: var(--accent-soft);
+    border-radius: var(--radius);
+    font-size: 0.875rem;
+    color: var(--accent-text);
+    font-weight: 600;
+  }
+
+  footer {
+    margin-top: 32px;
+    padding-top: 16px;
+    border-top: 1px solid var(--line);
+    font-size: 0.8125rem;
+    color: var(--faint);
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <p class="kicker">1주차 회고 인터뷰 · 인터뷰어 가이드</p>
+    <h1>1주차 회고 인터뷰</h1>
+    <p class="sub">퀴즈 파이프라인 프로젝트 1주차 작업을 KPT로 돌아보고, 발표 채점 기준 5개 항목 수준을 확인합니다.</p>
+  </header>
+
+  <!-- 일정 -->
+  <section class="card">
+    <h2>인터뷰 일정</h2>
+    <p class="clock">
+      <span class="clock-time">약 30분</span>
+      <span class="clock-label">예상 소요 시간 · 질문 15개 이상 + KPT</span>
+    </p>
+  </section>
+
+  <!-- 목표 -->
+  <section class="goals">
+    <h2>이 인터뷰의 목표</h2>
+    <div class="goal">
+      <div class="goal-icon">1</div>
+      <p class="goal-text"><strong>발표 채점 기준 5개</strong> 각각의 현재 수준을 상·중·하로 확인하고 근거를 받습니다.</p>
+    </div>
+    <div class="goal">
+      <div class="goal-icon">2</div>
+      <p class="goal-text"><strong>KPT</strong>로 1주차 작업을 돌아봅니다: Keep(계속할 것), Problem(막힌 것·원인), Try(2주차 행동·확인 방법).</p>
+    </div>
+    <div class="goal">
+      <div class="goal-icon">3</div>
+      <p class="goal-text">근거가 없는 답변은 넘어가지 않고 <strong>다시 묻습니다</strong> — 어떻게 판단했는지, 숫자·입력은 무엇이었는지.</p>
+    </div>
+  </section>
+
+  <!-- 질문 구성 -->
+  <section class="card">
+    <h2>질문 구성</h2>
+    <ul class="checklist">
+      <li><div class="checklist-box"></div><p class="checklist-text"><strong>채점 기준 5개</strong> — 동작 여부 / 유의미 여부 / PoC 증거 / 사용자 경험 / 서비스 디자인 (각 상·중·하 + 근거)</p></li>
+      <li><div class="checklist-box"></div><p class="checklist-text"><strong>KPT</strong> — Keep 2개 이내, Problem 2개 이내, Try 2개 이내</p></li>
+      <li><div class="checklist-box"></div><p class="checklist-text">답변이 현황판·채점표와 다르면 <strong>다른 부분을 짚어서</strong> 다시 묻습니다.</p></li>
+      <li><div class="checklist-box"></div><p class="checklist-text">그만하자고 해도 근거가 빈 항목이 있으면 <strong>그 항목만 마저</strong> 묻습니다.</p></li>
+    </ul>
+  </section>
+
+  <p class="notice">질문은 한 번에 하나만 하고, 답변을 받은 뒤 다음 질문으로 넘어갑니다. 듣기 좋은 말로 정리하지 않고, 현황에 적힌 숫자·파일의 내용과 비교해 다른 부분을 그대로 묻습니다.</p>
+
+  <footer>
+    1주차 회고 인터뷰 주제 페이지 · quiz-pipeline 프로젝트
+  </footer>
+</div>
+</body>
+</html>

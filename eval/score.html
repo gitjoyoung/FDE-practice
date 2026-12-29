@@ -1,0 +1,271 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>발표 채점표 · 5개 기준</title>
+<style>
+  :root {
+    --paper: #ffffff;
+    --surface: #f2f4f6;
+    --ink: #191f28;
+    --muted: #4e5968;
+    --line: #e5e8eb;
+    --faint: #b0b8c1;
+    --accent: #3182f6;
+    --accent-press: #2272eb;
+    --accent-text: #1b64da;
+    --accent-soft: #e8f3ff;
+    --correct: #027648;
+    --correct-soft: #e6f4ec;
+    --wrong: #d22030;
+    --wrong-soft: #fdecec;
+    --radius: 16px;
+    --font: -apple-system, BlinkMacSystemFont, "Segoe UI", "Apple SD Gothic Neo", "Malgun Gothic", "Noto Sans KR", sans-serif;
+  }
+
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    background: var(--paper);
+    color: var(--ink);
+    font-family: var(--font);
+    font-size: 1rem;
+    line-height: 1.6;
+  }
+
+  .wrap {
+    max-width: 1200px;
+    margin: 0 auto;
+    padding: 32px 24px 56px;
+  }
+
+  header { margin-bottom: 28px; }
+  .kicker {
+    margin: 0 0 6px;
+    color: var(--accent);
+    font-size: 0.8125rem;
+    font-weight: 700;
+    letter-spacing: 0.04em;
+  }
+  h1 {
+    margin: 0 0 8px;
+    font-size: 1.625rem;
+    font-weight: 700;
+    line-height: 1.35;
+    letter-spacing: -0.02em;
+  }
+  .sub { margin: 0; color: var(--muted); font-size: 0.9375rem; }
+
+  /* ── 표 ── */
+  .table-wrap {
+    overflow-x: auto;
+    border: 1px solid var(--line);
+    border-radius: var(--radius);
+    background: var(--paper);
+  }
+  table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 0.9375rem;
+  }
+  thead th {
+    background: var(--surface);
+    padding: 12px 16px;
+    text-align: left;
+    font-size: 0.8125rem;
+    font-weight: 700;
+    color: var(--muted);
+    letter-spacing: 0.04em;
+    border-bottom: 1px solid var(--line);
+    white-space: nowrap;
+  }
+  thead th:first-child { border-top-left-radius: var(--radius); }
+  thead th:last-child { border-top-right-radius: var(--radius); }
+  tbody td {
+    padding: 14px 16px;
+    border-bottom: 1px solid var(--line);
+    vertical-align: top;
+  }
+  tbody tr:last-child td { border-bottom: 0; }
+  tbody tr:hover { background: var(--surface); }
+  .criteria-num {
+    width: 44px;
+    flex: none;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 32px;
+    height: 32px;
+    border-radius: 50%;
+    background: var(--accent-soft);
+    color: var(--accent);
+    font-weight: 700;
+    font-size: 0.9375rem;
+  }
+  .level-badge {
+    display: inline-block;
+    padding: 4px 10px;
+    border-radius: 99px;
+    font-size: 0.8125rem;
+    font-weight: 700;
+    white-space: nowrap;
+  }
+  .level-sang { background: var(--correct-soft); color: var(--correct); }
+  .level-jung { background: var(--accent-soft); color: var(--accent-text); }
+  .level-ha { background: var(--wrong-soft); color: var(--wrong); }
+  .field-label {
+    font-size: 0.8125rem;
+    font-weight: 700;
+    color: var(--muted);
+    margin: 0 0 4px;
+    white-space: nowrap;
+  }
+  .field-value {
+    font-size: 0.9375rem;
+    color: var(--ink);
+    margin: 0;
+  }
+
+  .legend {
+    display: flex;
+    gap: 16px;
+    margin-top: 16px;
+    padding: 12px 16px;
+    background: var(--surface);
+    border-radius: var(--radius);
+    font-size: 0.875rem;
+    color: var(--muted);
+    flex-wrap: wrap;
+  }
+  .legend-item { display: flex; align-items: center; gap: 6px; }
+  .legend-dot {
+    width: 10px;
+    height: 10px;
+    border-radius: 50%;
+  }
+
+  .footer-note {
+    margin-top: 16px;
+    padding: 12px 16px;
+    background: var(--surface);
+    border-radius: var(--radius);
+    font-size: 0.8125rem;
+    color: var(--muted);
+    line-height: 1.55;
+  }
+
+  footer {
+    margin-top: 24px;
+    padding-top: 16px;
+    border-top: 1px solid var(--line);
+    font-size: 0.8125rem;
+    color: var(--faint);
+  }
+
+  @media (max-width: 640px) {
+    .wrap { padding: 20px 16px 40px; }
+  }
+  .result { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; margin: 0 0 20px; }
+  .result div { padding: 16px 20px; border-radius: var(--radius); background: var(--surface); }
+  .result dt { color: var(--muted); }
+  .result dd { margin: 0; font-size: 1.25rem; font-variant-numeric: tabular-nums; }
+  .result b { font-size: 2rem; letter-spacing: -0.03em; }
+  .talk-nav { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 16px; }
+  .talk-nav a { padding: 8px 16px; border-radius: var(--radius); color: var(--muted); text-decoration: none; }
+  .talk-nav a:hover { background: var(--surface); }
+  .talk-nav a[aria-current] { background: var(--accent-soft); color: var(--accent-text); font-weight: 700; }
+  .talk-nav a:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
+  body { word-break: keep-all; overflow-wrap: anywhere; }
+  /* 발표 화면에서 읽히도록 넓은 화면에서는 전체 글자를 키운다. */
+  @media (min-width: 1100px) { html { font-size: 18px; } }
+  @media (max-width: 640px) { .result { grid-template-columns: 1fr; } }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <nav class="talk-nav" aria-label="발표 순서">
+    <a href="../talk/intro.html">1 과제 소개</a>
+    <a href="../index.html" target="_blank" rel="noopener">2 앱 실행</a>
+    <a href="score.html" aria-current="page">3 검증 결과</a>
+    <a href="../talk/roadmap.html">4 로드맵</a>
+  </nav>
+  <header>
+    <p class="kicker">발표 채점표 · 평가 기준</p>
+    <h1>발표 채점 기준 5개</h1>
+    <p class="sub">2026-12-29 10:27까지의 앱 실행 기록으로 적었습니다. 잘못된 키로 실패한 4번과 직접 멈춘 2번은 뺐습니다.</p>
+  </header>
+
+  <dl class="result">
+    <div><dt>퀴즈 완성</dt><dd>21번 중 <b>19번</b></dd></div>
+    <div><dt>첫 시도에 검사 통과</dt><dd>19건 중 <b>12건</b></dd></div>
+    <div><dt>걸린 시간</dt><dd><b>32~44초</b></dd></div>
+  </dl>
+
+  <div class="table-wrap">
+    <table>
+      <thead>
+        <tr>
+          <th style="width:44px">#</th>
+          <th style="width:140px">항목</th>
+          <th style="width:80px">수준</th>
+          <th>근거 (숫자·입력·판단 이유)</th>
+          <th>다음에 고칠 것</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td><div class="criteria-num">1</div></td>
+          <td><strong>동작 여부</strong><br><span style="font-size:0.8125rem;color:var(--muted)">새로운 입력에도 동작했는지</span></td>
+          <td><span class="level-badge level-jung">중</span></td>
+          <td>21번 실행해 19번 완성. 1~41쪽 PDF 5종 사용. 실패 2번은 요약 검사 탈락 1번, AI 응답 형식 오류 1번</td>
+          <td>테스트에 없던 분야의 PDF로 실행</td>
+        </tr>
+        <tr>
+          <td><div class="criteria-num">2</div></td>
+          <td><strong>유의미 여부</strong><br><span style="font-size:0.8125rem;color:var(--muted)">없을 때보다 나아진 것</span></td>
+          <td><span class="level-badge level-jung">중</span></td>
+          <td>직접 만들면 1시간쯤(어림), 앱은 37~41쪽 PDF 4번에 32~44초</td>
+          <td>직접 만드는 시간도 실제로 재기</td>
+        </tr>
+        <tr>
+          <td><div class="criteria-num">3</div></td>
+          <td><strong>PoC 증거</strong><br><span style="font-size:0.8125rem;color:var(--muted)">어떤 지표로 몇 건을 검증했는지</span></td>
+          <td><span class="level-badge level-ha">하</span></td>
+          <td>완성한 19건 중 12건이 첫 시도에 AI 검사 통과, 7건은 다시 만들어 통과. 틀린 이유 19개 중 12개는 원문 근거에서 벗어난 요약</td>
+          <td>사람이 문제를 풀어 맞은 건수 세기</td>
+        </tr>
+        <tr>
+          <td><div class="criteria-num">4</div></td>
+          <td><strong>사용자 경험</strong><br><span style="font-size:0.8125rem;color:var(--muted)">입력 과정에서 고민한 것</span></td>
+          <td><span class="level-badge level-jung">중</span></td>
+          <td>PDF를 끌어다 놓으면 그 자리에서 미리 보기. API 키는 한 번만 등록. 만드는 동안 단계를 보여 주고 그만둘 수 있음</td>
+          <td>처음 쓰는 사람이 키 등록에서 막히는지 보기</td>
+        </tr>
+        <tr>
+          <td><div class="criteria-num">5</div></td>
+          <td><strong>서비스 디자인</strong><br><span style="font-size:0.8125rem;color:var(--muted)">AI 기본 디자인에서 바꾼 곳</span></td>
+          <td><span class="level-badge level-ha">하</span></td>
+          <td>위쪽에 4단계 표시. PDF 놓는 곳과 미리 보기를 한 영역으로 합침. 화면마다 주 버튼 하나</td>
+          <td>평소에는 상태창 숨기기</td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+
+  <div class="legend">
+    <div class="legend-item"><div class="legend-dot" style="background:var(--correct)"></div> 상 — 근거가 충분하고 확신이 있음</div>
+    <div class="legend-item"><div class="legend-dot" style="background:var(--accent)"></div> 중 — 근거는 있으나 보완 필요</div>
+    <div class="legend-item"><div class="legend-dot" style="background:var(--wrong)"></div> 하 — 근거가 약하거나 아직 검증되지 않음</div>
+  </div>
+
+  <div class="footer-note">
+    <strong>작성 원칙</strong> · 근거 칸에는 "잘됐다/아쉬웠다" 같은 판단만 적지 않고, 어떤 입력을 넣었는지, 숫자로 얼마였는지, 왜 그렇게 판단했는지를 적습니다. 수준이 현황판이나 다른 파일과 다르면 그 차이를 근거로 함께 적습니다.
+  </div>
+
+  <footer>
+    발표 채점표 · 5개 기준
+  </footer>
+</div>
+</body>
+</html>

@@ -1,0 +1,453 @@
+<!DOCTYPE html>
+<!-- Stage and controller adapted from zarazhangrui/frontend-slides (MIT). -->
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>강의의 기억을, 복습으로 완성합니다</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Source+Serif+4:ital,opsz,wght@0,8..60,400;0,8..60,500;0,8..60,600;1,8..60,400&family=Inter:wght@400;500;600&display=swap">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
+<style>
+  :root {
+    --deck-title: "강의의 기억을, 복습으로 완성합니다";
+    --stage-bg: #1f1e1d;
+    --paper: #faf9f5;
+    --paper-2: #f0eee6;
+    --ink: #141413;
+    --muted: #5e5d59;
+    --rule: rgba(20, 20, 19, 0.1);
+    --rule-solid: #d1cfc5;
+    --accent: #d97757;
+    --accent-text: #b4532e;
+    --cover-bg: #262624;
+    --cover-ink: #faf9f5;
+    --cover-accent: #d97757;
+    --font-serif: "Source Serif 4", "Pretendard Variable", Pretendard, "Apple SD Gothic Neo", Georgia, serif;
+    --font-sans: "Inter", "Pretendard Variable", Pretendard, "Apple SD Gothic Neo", "Noto Sans KR", system-ui, sans-serif;
+    --pad-x: 144px;
+    --pad-y: 112px;
+  }
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+
+  /* Fixed 16:9 stage: slides are authored at 1920x1080 and scaled as a whole. */
+  html, body { width: 100%; height: 100%; overflow: hidden; background: var(--stage-bg); }
+  .deck-viewport { position: fixed; inset: 0; overflow: hidden; background: var(--stage-bg); }
+  .deck-stage {
+    position: absolute; left: 0; top: 0; width: 1920px; height: 1080px;
+    overflow: hidden; transform-origin: 0 0; background: var(--paper); counter-reset: slide;
+  }
+  /* A slide whose content outgrows the canvas is fitted by the script: the canvas grows to
+     1920/z x 1080/z (--fit-w/--fit-h) and is scaled back by z (--fit), so it still fills the stage. */
+  .slide {
+    position: absolute; left: 0; top: 0; width: var(--fit-w, 1920px); height: var(--fit-h, 1080px); overflow: hidden;
+    transform-origin: 0 0; transform: scale(var(--fit, 1));
+    visibility: hidden; opacity: 0; pointer-events: none; counter-increment: slide;
+    background: var(--paper); color: var(--ink); font-family: var(--font-sans);
+    padding: var(--pad-y) var(--pad-x) 64px; display: flex; flex-direction: column;
+    word-break: keep-all; overflow-wrap: break-word; font-synthesis: none;
+    -webkit-font-smoothing: antialiased;
+  }
+  .slide.active { visibility: visible; opacity: 1; pointer-events: auto; z-index: 1; }
+  /* Japanese and Chinese have no spaces: break between characters, never leaving punctuation at a line start. */
+  :lang(ja) .slide, :lang(zh) .slide { word-break: normal; line-break: strict; }
+  /* Still too tall at the smallest scale: scroll inside the slide instead of shrinking to unreadable. */
+  .slide[data-overflow] { overflow-y: auto; justify-content: flex-start; }
+  .slide .notes { display: none; }
+  /* Footer is the last flex row, so body and source always lay out above it, never under it. */
+  .slide::after {
+    content: var(--deck-title); order: 99; flex: none; box-sizing: border-box; height: 41px; margin-top: 32px; padding-top: 20px;
+    border-top: 1px solid var(--rule); font: 500 20px/1 var(--font-sans); color: var(--muted);
+    white-space: nowrap; overflow: hidden; text-overflow: ellipsis; padding-right: 96px;
+  }
+  .slide::before {
+    content: counter(slide); position: absolute; right: var(--pad-x); bottom: 64px;
+    font: 500 20px/1 var(--font-sans); color: var(--muted);
+  }
+  /* On screen the nav pill shows the number; print keeps the footer one. */
+  @media screen { .slide::before { display: none; } }
+  img, svg, canvas { max-width: 100%; max-height: 100%; }
+
+  .eyebrow {
+    font: 600 22px/1.2 var(--font-sans); letter-spacing: 0.14em; text-transform: uppercase;
+    color: var(--accent-text); margin-bottom: 28px;
+  }
+  .eyebrow.ko { letter-spacing: 0.02em; font-size: 24px; }
+  h1, h2 { font-family: var(--font-serif); font-weight: 500; letter-spacing: -0.015em; text-wrap: balance; }
+  h1 { font-size: 120px; line-height: 1.08; }
+  h2 { font-size: 72px; line-height: 1.16; margin-bottom: 64px; max-width: 1560px; }
+  /* Serif has no Hangul: Korean headlines (.ko, set by the build) go sans so Latin and Hangul match. */
+  h1.ko, h2.ko { font-family: var(--font-sans); font-weight: 600; letter-spacing: -0.03em; }
+  h3 { font: 600 38px/1.3 var(--font-sans); margin-bottom: 24px; }
+  p, li, td, th { font-size: 36px; line-height: 1.5; }
+  .lead { font-size: 48px; line-height: 1.5; max-width: 1400px; color: var(--muted); text-wrap: pretty; }
+  .source { margin-top: auto; padding-top: 32px; font-size: 22px; color: var(--muted); }
+
+  /* Code: long lines wrap instead of leaving the slide; highlight spans use tok- classes. */
+  pre { font: 400 28px/1.5 ui-monospace, "SF Mono", Menlo, Consolas, "D2Coding", monospace; white-space: pre-wrap;
+    overflow-wrap: anywhere; max-width: 100%; tab-size: 2; }
+  pre.code { background: var(--paper-2); border-left: 4px solid var(--accent); border-radius: 4px; padding: 36px 44px; }
+  pre.code::before { content: attr(data-lang); display: block; font: 600 20px/1 var(--font-sans); letter-spacing: 0.08em;
+    text-transform: uppercase; color: var(--muted); margin-bottom: 20px; }
+  pre.code:not([data-lang])::before { content: none; }
+
+  .title-slide, .section-slide { justify-content: safe flex-end; padding-bottom: 176px; }
+  .title-slide::before, .section-slide::before, .title-slide::after, .section-slide::after { content: none; }
+  .title-slide .eyebrow { position: absolute; top: var(--pad-y); left: var(--pad-x); }
+  .title-slide h1 { max-width: 1500px; }
+  .subtitle { font-size: 40px; line-height: 1.4; color: var(--muted); margin-top: 48px; }
+  .title-slide .subtitle { border-top: 1px solid var(--rule-solid); padding-top: 36px; }
+  .section-slide { background: var(--cover-bg); color: var(--cover-ink); }
+  .section-slide .eyebrow { color: var(--cover-accent); }
+  .section-slide h2 { font-size: 112px; line-height: 1.08; margin: 0; }
+  .section-slide .subtitle { color: var(--cover-ink); opacity: 0.7; }
+
+  .slide > ul { list-style: none; border-bottom: 1px solid var(--rule); }
+  .slide > ul > li { position: relative; padding: 24px 0 24px 48px; border-top: 1px solid var(--rule); }
+  .slide > ul > li::before, .columns li::before {
+    content: ""; position: absolute; left: 0; top: calc(24px + 0.72em); width: 10px; height: 10px;
+    border-radius: 50%; background: var(--accent);
+  }
+  .columns ul { list-style: none; display: flex; flex-direction: column; gap: 16px; }
+  .columns li { position: relative; padding-left: 36px; font-size: 34px; color: var(--muted); }
+  .columns li::before { top: 0.66em; width: 8px; height: 8px; background: var(--rule-solid); }
+
+  table { border-collapse: collapse; width: 100%; }
+  th {
+    font: 600 22px/1.4 var(--font-sans); letter-spacing: 0.08em; text-transform: uppercase;
+    color: var(--muted); text-align: left; padding: 0 32px 20px 0; border-bottom: 1.5px solid var(--ink);
+  }
+  th.ko { letter-spacing: 0.02em; font-size: 24px; }
+  td { text-align: left; padding: 24px 32px 24px 0; border-bottom: 1px solid var(--rule); color: var(--muted); }
+  td:first-child { color: var(--ink); font-weight: 500; }
+  tr.hl td { color: var(--ink); background: var(--paper-2); }
+  tr.hl td:first-child { box-shadow: inset 4px 0 var(--accent); padding-left: 24px; }
+
+  .columns { display: grid; grid-template-columns: 1fr 1fr; gap: 96px; }
+  .columns.three { grid-template-columns: repeat(3, 1fr); gap: 64px; }
+  .columns > div { border-top: 1.5px solid var(--ink); padding-top: 36px; }
+
+  .stats { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; gap: 72px; margin-top: auto; }
+  .stats > div { border-top: 1px solid var(--rule-solid); padding-top: 36px; }
+  .stats > div.hl { border-top: 3px solid var(--accent); padding-top: 34px; }
+  .stat-value { font: 500 160px/1 var(--font-serif); letter-spacing: -0.03em; white-space: nowrap;
+    height: 168px; display: flex; align-items: flex-end; }
+  .stat-value.ko { font-family: var(--font-sans); font-weight: 600; letter-spacing: -0.04em; }
+  .stat-label { font-size: 32px; color: var(--muted); margin-top: 24px; }
+
+  .bars { display: grid; grid-template-columns: max-content 1fr max-content; gap: 28px 40px; align-items: center; }
+  .bar-label { font-size: 32px; }
+  .bar-value { font-variant-numeric: tabular-nums; }
+  .bar { height: 48px; border-radius: 2px; background: var(--rule-solid); }
+  .bar.hl { background: var(--accent); }
+  .bar-value { font-size: 32px; color: var(--muted); }
+  .bar-value.hl { color: var(--accent-text); font-weight: 600; }
+
+  .quote { margin: auto 0; max-width: 1480px; }
+  .quote blockquote { font: italic 400 76px/1.24 var(--font-serif); letter-spacing: -0.01em; text-wrap: balance; }
+  .quote blockquote::before {
+    content: "\201C"; display: block; height: 88px; font: 400 180px/1 var(--font-serif); color: var(--accent);
+  }
+  .quote figcaption { margin-top: 48px; font-size: 28px; color: var(--muted); }
+  .slide:has(.quote) h2 {
+    font: 600 22px/1.2 var(--font-sans); letter-spacing: 0.14em; text-transform: uppercase;
+    color: var(--accent-text); margin: 0;
+  }
+  .slide:has(.quote) h2.ko { letter-spacing: 0.02em; font-size: 24px; }
+
+  /* Diagrams built from data (flow · timeline · cycle). The build sets --s (type scale, fewer steps = larger)
+     and --h (box height that fills the body); check_presentation.py mirrors these sizes. */
+  .flow, .timeline { flex: 1 1 auto; align-content: center; }
+  .cycle { margin: auto 0; }
+  .step .step-label { font-size: calc(30px * var(--s, 1)); line-height: 1.3; font-weight: 600; }
+  .step .step-detail { font-size: calc(24px * var(--s, 1)); line-height: 1.45; color: var(--muted);
+    margin-top: calc(16px * var(--s, 1)); }
+  .step-num { display: block; font: 600 calc(22px * var(--s, 1))/1.2 var(--font-sans); letter-spacing: 0.08em;
+    color: var(--muted); font-variant-numeric: tabular-nums; }
+  .step.hl .step-num { color: var(--accent-text); }
+  .arrow path { fill: none; stroke: var(--muted); stroke-width: 2.5; stroke-linecap: round; stroke-linejoin: round; }
+  .flow { display: grid; align-items: stretch; }
+  .flow > .step { min-height: var(--h, 0); border: 1.5px solid var(--rule-solid); border-radius: 6px;
+    padding: calc(30px * var(--s, 1)) calc(28px * var(--s, 1)) calc(34px * var(--s, 1)); }
+  .flow:not(.vertical) > .step { display: flex; flex-direction: column; }
+  .flow > .step .step-num { margin-bottom: calc(20px * var(--s, 1)); }
+  .flow:not(.vertical) .step-detail { margin-top: auto; padding-top: calc(16px * var(--s, 1)); }
+  .flow > .step.hl { border-color: var(--accent); box-shadow: inset 0 0 0 1.5px var(--accent); background: var(--paper-2); }
+  .flow > .arrow { align-self: center; width: 64px; height: 24px; }
+  .flow.vertical { grid-template-columns: minmax(0, 1fr); }
+  .flow.vertical > .step { display: grid; grid-template-columns: 56px 360px 1fr; column-gap: 40px;
+    align-items: baseline; align-content: center; padding: 16px 28px; }
+  .flow.vertical .step-num { margin: 0; text-align: center; }
+  .flow.vertical .step-detail { margin: 0; }
+  .flow.vertical > .arrow { width: 24px; height: 36px; margin-left: 45.5px; }
+  .timeline { display: grid; grid-template-rows: repeat(4, auto); grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); }
+  .timeline > .step { display: contents; }
+  .timeline .step > p { padding-right: 48px; }
+  .timeline .step-when { font: 600 calc(52px * var(--s, 1))/1.2 var(--font-sans); letter-spacing: -0.02em; }
+  .timeline .step.hl .step-when { color: var(--accent-text); }
+  .timeline .step-detail { margin-top: calc(12px * var(--s, 1)); }
+  .tl-mark { position: relative; height: 24px; margin: calc(36px * var(--s, 1)) 0 calc(44px * var(--s, 1)); }
+  .tl-mark::before { content: ""; position: absolute; left: 0; right: 0; top: 11px; border-top: 2px solid var(--rule-solid); }
+  .tl-mark.end::before { right: 14px; }
+  .tl-mark.end::after { content: ""; position: absolute; right: 0; top: 4px;
+    border-left: 16px solid var(--rule-solid); border-block: 8px solid transparent; }
+  .tl-mark i { position: absolute; left: 0; top: 0; width: 24px; height: 24px; border-radius: 50%;
+    background: var(--paper); border: 3px solid var(--ink); }
+  .step.hl .tl-mark i { background: var(--accent); border-color: var(--accent); }
+  .cycle { position: relative; }
+  .cycle svg { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
+  .cycle .arc { fill: none; stroke: var(--muted); stroke-width: 2.5; }
+  .cycle .head { fill: var(--muted); }
+  .cycle .dot circle { fill: var(--paper); stroke: var(--ink); stroke-width: 2.5; }
+  .cycle .dot text { font: 600 calc(26px * var(--s, 1)) var(--font-sans); fill: var(--ink); text-anchor: middle;
+    dominant-baseline: central; }
+  .cycle .dot.hl circle { fill: var(--accent); stroke: var(--accent); }
+  .cycle .dot.hl text { fill: var(--paper); }
+  .cycle > .step { position: absolute; width: var(--w, 440px); }
+  .cycle .step-detail { margin-top: calc(8px * var(--s, 1)); }
+  .cycle .step.hl .step-label { color: var(--accent-text); }
+  .cycle .at-right { transform: translateY(-50%); }
+  .cycle .at-left { transform: translateY(-50%); text-align: right; }
+  .cycle .at-top { transform: translate(-50%, -100%); text-align: center; }
+  .cycle .at-bottom { transform: translateX(-50%); text-align: center; }
+
+  .deck-nav {
+    position: fixed; right: 20px; bottom: 16px; z-index: 1000; display: flex; align-items: center; gap: 4px;
+    padding: 4px; border-radius: 999px; background: rgba(31, 30, 29, 0.72); color: #faf9f5;
+    border: 1px solid rgba(250, 249, 245, 0.16);
+    font: 500 13px/1 var(--font-sans); font-variant-numeric: tabular-nums; opacity: 0.55; transition: opacity 0.2s;
+  }
+  .deck-nav:hover, .deck-nav:focus-within { opacity: 1; }
+  .deck-nav button {
+    width: 30px; height: 30px; border: 0; border-radius: 50%; background: transparent; color: inherit;
+    font: 18px/1 var(--font-sans); cursor: pointer;
+  }
+  .deck-nav button:hover { background: rgba(250, 249, 245, 0.14); }
+  .deck-nav button:disabled { opacity: 0.3; cursor: default; background: transparent; }
+  .deck-progress { min-width: 52px; text-align: center; }
+  @page { size: 1920px 1080px; margin: 0; }
+  @media print {
+    html, body { width: 1920px; height: auto; overflow: visible; background: #fff; }
+    .deck-viewport { position: static; overflow: visible; }
+    .deck-stage { position: static; width: auto; height: auto; transform: none !important; }
+    /* A fitted slide prints with zoom, not transform: zoom shrinks the layout box too, so it stays one 1920x1080 page. */
+    .slide { position: relative; visibility: visible !important; opacity: 1 !important; break-after: page;
+      overflow: hidden !important; transform: none; zoom: var(--fit, 1); }
+    .deck-nav { display: none; }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    * { transition-duration: 0.01ms !important; animation-duration: 0.01ms !important; }
+  }
+</style>
+</head>
+<body>
+<div class="deck-viewport">
+  <main class="deck-stage" id="deckStage">
+    <section class="slide title-slide active">
+      <h1 class="ko">강의의 기억을, 복습으로 완성합니다</h1>
+      <p class="subtitle">PDF 하나만 올리면 요약·퀴즈·정답·해설까지 자동으로 만들어지는 웹 앱 이야기</p>
+    </section>
+
+    <section class="slide">
+      <p class="eyebrow ko">문제 발견 · 문제 정의</p>
+      <h2 class="ko">강의는 금방 잊히고, 복습 문제 만들기는 1시간이 걸려요</h2>
+      <ul><li>한 번 듣고 지나가는 강의는 금방 잊혀요. 복습 없이 넘어가면 하루 만에 절반 넘게 잊는다고 해요.</li><li>복습 문제를 직접 만들려면 1시간쯤 걸려요. 교육생 중에는 복습 문제를 따로 풀지 않는 경우도 있어요.</li><li>복습까지 잘 이어지지 않는 이유가 여기에 있어요. 에빙하우스 망각 곡선이 보여 주는 익숙한 어려움입니다.</li></ul>
+      <p class="source">에빙하우스 망각 곡선 (Hermann Ebbinghaus) · 교육 현장 관찰</p>
+    </section>
+
+    <section class="slide">
+      <p class="eyebrow ko">해결 대상자</p>
+      <h2 class="ko">교육을 마치고 혼자 복습하고 싶은 교육생이에요</h2>
+      <ul><li>강의를 들은 뒤 혼자 복습하고 싶은데 마땅한 도구가 없어요.</li><li>스스로 점검할 수 있는 문제집이 있으면 좋겠다고 생각해요.</li><li>누군가 대신 만들어 주면, 복습이 훨씬 가벼워져요.</li></ul>
+    </section>
+
+    <section class="slide">
+      <p class="eyebrow ko">최종 결과물</p>
+      <h2 class="ko">PDF만 올리면 요약·퀴즈·정답·해설까지 나와요</h2>
+      <ul><li>PDF 파일 하나만 올리면 일이 시작돼요.</li><li>요약, 4지선다 퀴즈, 정답과 해설까지 자동으로 만들어져요.</li><li>교육생은 결과를 보면서 복습하면 돼요.</li></ul>
+    </section>
+
+    <section class="slide">
+      <p class="eyebrow ko">성공 기준</p>
+      <h2 class="ko">1시간 걸리던 일을 3분 안으로 줄이는 게 목표예요</h2>
+      <div class="stats"><div><div class="stat-value ko" style="font-size:120px">1시간</div><p class="stat-label">예전: 요약·퀴즈 만드는 데 걸리던 시간</p></div><div class="hl"><div class="stat-value ko" style="font-size:120px">3분</div><p class="stat-label">목표: 같은 일을 끝내는 시간</p></div></div>
+      <p class="source">프로젝트 성공 기준</p>
+    </section>
+
+    <section class="slide">
+      <p class="eyebrow ko">성공 기준</p>
+      <h2 class="ko">정답마다 본문 근거가 있고, 요약은 절반을 넘지 않아요</h2>
+      <ul><li>정답에는 반드시 본문 근거가 붙어요. 근거 없는 퀴즈는 만들지 않아요.</li><li>요약은 원문의 절반을 넘지 않게 해요.</li><li>두 기준을 지켜야 결과물이 믿을 만해져요.</li></ul>
+    </section>
+
+    <section class="slide">
+      <p class="eyebrow ko">작업 프로세스 ①</p>
+      <h2 class="ko">요약도 퀴즈도 한 번씩 검수를 거친 뒤에 보여 줘요</h2>
+      <div class="flow" style="--s:1.1;--h:394px;grid-template-columns:repeat(4, minmax(0, 1fr) 64px) minmax(0, 1fr)"><div class="step"><span class="step-num">01</span><p class="step-label">PDF 업로드</p><p class="step-detail">자료 선택</p></div><svg class="arrow" viewBox="0 0 64 24" aria-hidden="true"><path d="M6 12H56M46 3l10 9-10 9"/></svg><div class="step"><span class="step-num">02</span><p class="step-label">파싱</p><p class="step-detail">텍스트 추출</p></div><svg class="arrow" viewBox="0 0 64 24" aria-hidden="true"><path d="M6 12H56M46 3l10 9-10 9"/></svg><div class="step"><span class="step-num">03</span><p class="step-label">요약</p><p class="step-detail">목적·내용·개념 생성</p></div><svg class="arrow" viewBox="0 0 64 24" aria-hidden="true"><path d="M6 12H56M46 3l10 9-10 9"/></svg><div class="step"><span class="step-num">04</span><p class="step-label">요약 검수</p><p class="step-detail">통과 기준 확인</p></div><svg class="arrow" viewBox="0 0 64 24" aria-hidden="true"><path d="M6 12H56M46 3l10 9-10 9"/></svg><div class="step"><span class="step-num">05</span><p class="step-label">퀴즈 생성</p><p class="step-detail">요약으로 4지선다 제작</p></div></div>
+      <p class="source">파이프라인 진행 단계</p>
+    </section>
+
+    <section class="slide">
+      <p class="eyebrow ko">작업 프로세스 ②</p>
+      <h2 class="ko">검수를 통과하면 화면에 보이고, 풀면 바로 채점해요</h2>
+      <div class="flow" style="--s:1.45;--h:336px;grid-template-columns:repeat(2, minmax(0, 1fr) 64px) minmax(0, 1fr)"><div class="step"><span class="step-num">01</span><p class="step-label">퀴즈 검증</p><p class="step-detail">문항 점검</p></div><svg class="arrow" viewBox="0 0 64 24" aria-hidden="true"><path d="M6 12H56M46 3l10 9-10 9"/></svg><div class="step"><span class="step-num">02</span><p class="step-label">화면 표시</p><p class="step-detail">결과 보여 주기</p></div><svg class="arrow" viewBox="0 0 64 24" aria-hidden="true"><path d="M6 12H56M46 3l10 9-10 9"/></svg><div class="step"><span class="step-num">03</span><p class="step-label">풀이 결과</p><p class="step-detail">채점과 해설 확인</p></div></div>
+      <p class="source">파이프라인 진행 단계</p>
+    </section>
+
+    <section class="slide">
+      <p class="eyebrow ko">인터페이스</p>
+      <h2 class="ko">웹페이지로 가장 빨리 선보이고, 다시 보며 풀기도 편해요</h2>
+      <ul><li>웹페이지로 만들어요. 가장 빨리 선보일 수 있어요.</li><li>결과를 다시 보면서 풀 수 있어 편해요.</li><li>PDF와 Upstage API 키만 있으면 돼요. 문항은 5개로 시작해요.</li></ul>
+    </section>
+
+    <section class="slide">
+      <p class="eyebrow ko">기술 및 도구</p>
+      <h2 class="ko">사용자의 API 키로 Solar API를 쓰고, 기록은 DB에 남겨요</h2>
+      <ul><li>Cloudflare Workers가 사용자의 API 키로 Solar API를 불러요. 키는 서버에 저장하지 않아요.</li><li>프롬프트, 검수에서 떨어진 이유, 완성된 퀴즈는 D1(SQLite)에 저장해요.</li><li>cron이 10분마다 실패 기록을 확인하고, 쌓이면 프롬프트를 고쳐 봐요.</li></ul>
+    </section>
+
+    <section class="slide">
+      <p class="eyebrow ko">구현</p>
+      <h2 class="ko">PDF 하나로 퀴즈 5문항이 나오는 데까지 만들었어요</h2>
+      <ul><li>파싱부터 요약, 검수, 퀴즈 생성까지 끝까지 이어져요.</li><li>37~41쪽 강의 PDF로 4번 재 보니 32~44초 걸렸어요.</li><li>21번 실행해 19번 퀴즈를 완성했어요.</li></ul>
+    </section>
+
+    <section class="slide">
+      <p class="eyebrow ko">테스트 및 검증</p>
+      <h2 class="ko">최종 점수는 한 번도 써 보지 않은 다른 분야 PDF로 매겨요</h2>
+      <ul><li>그 전에는 train·validation 데이터로 지시를 다듬어요.</li><li>요약 검수와 퀴즈 검증에서 걸린 이유는 단계별로 DB에 쌓여요. PDF마다 걸린 시간은 따로 적어요.</li><li>사용자가 &quot;이 퀴즈는 틀렸다&quot;고 한 이유를 앱에서 받는 기능은 아직 없어요.</li></ul>
+    </section>
+
+    <section class="slide">
+      <p class="eyebrow ko">로드맵</p>
+      <h2 class="ko">이제 돌아가고 있어요. 다음은 자가 개선 다지기와 문항 수 늘리기예요</h2>
+      <div class="timeline" style="--s:1.45"><div class="step"><p class="step-when">요약·퀴즈 생성·결과 저장 구동 중</p><span class="tl-mark"><i></i></span><p class="step-label">지금</p><p class="step-detail">자가 개선도 한 번 시도했어요. 점수가 1.00에서 0.87로 낮아져 기존 프롬프트를 유지했어요</p></div><div class="step"><p class="step-when">자가 개선 다지기</p><span class="tl-mark"><i></i></span><p class="step-label">다음 1</p><p class="step-detail">자주 걸리는 문제 유형 하나씩 골라 고쳐요. 통과율 오르고 3분·정답 근거 기준이 그대로일 때만 바꿔요</p></div><div class="step"><p class="step-when">문항 수 늘리기</p><span class="tl-mark end"><i></i></span><p class="step-label">다음 2</p><p class="step-detail">5문항에서 시작해 조금씩 늘려 가요. 3분 안에 끝나는지, 정답 근거가 잘 붙는지도 함께 확인해요</p></div></div>
+    </section>
+
+    <section class="slide title-slide">
+      <h1 class="ko">강의를 듣고 끝내던 기억에, 복습이라는 다리를 놓습니다</h1>
+      <p class="subtitle">PDF 하나로 요약·퀴즈·정답·해설까지, 3분 안에</p>
+    </section>
+  </main>
+</div>
+<nav class="deck-nav" aria-label="Slides">
+  <button type="button" id="deckPrev" aria-label="Previous slide">&#8249;</button>
+  <span class="deck-progress" id="deckProgress" aria-live="polite"></span>
+  <button type="button" id="deckNext" aria-label="Next slide">&#8250;</button>
+</nav>
+<script>
+  class SlidePresentation {
+    constructor() {
+      this.slides = Array.from(document.querySelectorAll('.deck-stage > .slide'));
+      this.stage = document.getElementById('deckStage');
+      this.progress = document.getElementById('deckProgress');
+      this.prev = document.getElementById('deckPrev');
+      this.next = document.getElementById('deckNext');
+      this.current = 0;
+      this.scale();
+      this.fit();
+      // Fonts and charts settle after first layout: measure again.
+      if (document.fonts && document.fonts.ready) document.fonts.ready.then(() => this.fit());
+      window.addEventListener('load', () => setTimeout(() => this.fit(), 350));
+      window.addEventListener('resize', () => this.scale());
+      document.addEventListener('keydown', (e) => this.onKey(e));
+      this.prev.addEventListener('click', () => this.show(this.current - 1));
+      this.next.addEventListener('click', () => this.show(this.current + 1));
+      document.querySelector('.deck-viewport').addEventListener('click', (e) => this.onClick(e));
+      window.addEventListener('hashchange', () => this.show(this.fromHash()));
+      this.setupTouch();
+      this.show(this.fromHash());
+    }
+    scale() {
+      const f = Math.min(window.innerWidth / 1920, window.innerHeight / 1080);
+      const x = (window.innerWidth - 1920 * f) / 2;
+      const y = (window.innerHeight - 1080 * f) / 2;
+      this.stage.style.transform = `translate(${x}px, ${y}px) scale(${f})`;
+    }
+    // Why a slide does not fit, or '' when it does. Two measures, both in the slide's own px (offset*, so the
+    // stage scale does not matter): in-flow blocks running into the footer row, and text, tables, charts, code
+    // or images leaving the canvas on any side. Decoration hanging off the edge on purpose is not counted.
+    overflows(slide) {
+      const style = getComputedStyle(slide), foot = getComputedStyle(slide, '::after');
+      const footer = foot.content === 'none' ? 0 : parseFloat(foot.height) + parseFloat(foot.marginTop) || 0;
+      const floor = slide.clientHeight - parseFloat(style.paddingBottom) - footer + 2;
+      for (const el of slide.children) {
+        if (el.matches('.notes, script, style') || /absolute|fixed/.test(getComputedStyle(el).position)) continue;
+        if (el.offsetHeight && el.offsetTop + el.offsetHeight > floor) return 'footer';
+      }
+      const box = slide.getBoundingClientRect(), tol = Math.max(1.5, box.width / 1920 * 3);
+      for (const el of slide.querySelectorAll('*')) {
+        if (el.closest('.notes, script, style, svg[aria-hidden="true"]')) continue;
+        const own = el.matches('canvas, table, pre, img') ||
+          Array.from(el.childNodes).some((c) => c.nodeType === 3 && c.nodeValue.trim());
+        if (!own) continue;
+        const r = el.getBoundingClientRect();
+        if (!r.width || !r.height) continue;
+        if (r.bottom > box.bottom + tol || r.top < box.top - tol || r.right > box.right + tol || r.left < box.left - tol) return 'canvas';
+      }
+      return '';
+    }
+    zoom(slide, z) {
+      for (const name of ['--fit', '--fit-w', '--fit-h']) slide.style.removeProperty(name);
+      if (z >= 1) return;
+      slide.style.setProperty('--fit', z);
+      slide.style.setProperty('--fit-w', `${1920 / z}px`);
+      slide.style.setProperty('--fit-h', `${1080 / z}px`);
+    }
+    // Safety net for content the build's height estimate missed (html slides, wrapped table cells, late fonts):
+    // shrink in 5% steps down to 60%; if that is not enough, settle at 75% and let that slide scroll.
+    // data-fit / data-overflow record what happened so a browser check can read it.
+    fit() {
+      for (const slide of this.slides) {
+        this.zoom(slide, 1);
+        slide.removeAttribute('data-overflow');
+        let z = 1;
+        while (this.overflows(slide) && z > 0.601) this.zoom(slide, z = Math.round((z - 0.05) * 100) / 100);
+        if (this.overflows(slide)) { this.zoom(slide, z = 0.75); slide.setAttribute('data-overflow', ''); }
+        if (z < 1) slide.setAttribute('data-fit', z); else slide.removeAttribute('data-fit');
+      }
+    }
+    fromHash() {
+      const n = parseInt(location.hash.slice(1), 10);
+      return Number.isFinite(n) ? n - 1 : 0;
+    }
+    onKey(e) {
+      // Leave browser shortcuts (⌘←, Alt+←) and form fields alone.
+      if (e.defaultPrevented || e.altKey || e.ctrlKey || e.metaKey) return;
+      if (e.target.closest && e.target.closest('input, textarea, select, [contenteditable]')) return;
+      if (['ArrowRight', 'ArrowDown', 'PageDown', ' '].includes(e.key)) { e.preventDefault(); this.show(this.current + 1); }
+      if (['ArrowLeft', 'ArrowUp', 'PageUp'].includes(e.key)) { e.preventDefault(); this.show(this.current - 1); }
+      if (e.key === 'Home') this.show(0);
+      if (e.key === 'End') this.show(this.slides.length - 1);
+    }
+    onClick(e) {
+      // Outer quarters of the screen turn the page; links, controls and text selection are left alone.
+      if (e.target.closest('a, button, input, select, textarea, summary, label') || String(getSelection())) return;
+      const x = e.clientX / window.innerWidth;
+      if (x < 0.25) this.show(this.current - 1);
+      else if (x > 0.75) this.show(this.current + 1);
+    }
+    setupTouch() {
+      // Only a mostly horizontal swipe turns the page, so a scrolling slide can still be scrolled.
+      let startX = null, startY = null;
+      document.addEventListener('touchstart', (e) => { startX = e.touches[0].clientX; startY = e.touches[0].clientY; }, { passive: true });
+      document.addEventListener('touchend', (e) => {
+        if (startX === null) return;
+        const dx = e.changedTouches[0].clientX - startX, dy = e.changedTouches[0].clientY - startY;
+        if (Math.abs(dx) > 40 && Math.abs(dx) > Math.abs(dy) * 1.5) this.show(this.current + (dx < 0 ? 1 : -1));
+        startX = null;
+      });
+    }
+    show(i) {
+      this.current = Math.max(0, Math.min(i, this.slides.length - 1));
+      this.slides.forEach((s, n) => s.classList.toggle('active', n === this.current));
+      this.progress.textContent = `${this.current + 1} / ${this.slides.length}`;
+      this.prev.disabled = this.current === 0;
+      this.next.disabled = this.current === this.slides.length - 1;
+      // Hash keeps the slide across reloads; sandboxed (opaque-origin) frames may refuse it.
+      try { history.replaceState(null, '', `#${this.current + 1}`); } catch (_) { /* in-memory only */ }
+    }
+  }
+  new SlidePresentation();
+</script>
+</body>
+</html>

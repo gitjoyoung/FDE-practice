@@ -1,0 +1,13 @@
+{
+  "name": "solar-quiz-worker",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "wrangler dev",
+    "deploy": "wrangler deploy",
+    "test:mock": "node test/mock-upstage.mjs"
+  },
+  "devDependencies": {
+    "wrangler": "^4"
+  }
+}

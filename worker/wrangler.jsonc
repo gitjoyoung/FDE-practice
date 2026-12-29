@@ -1,0 +1,23 @@
+{
+  "$schema": "./node_modules/wrangler/config-schema.json",
+  "name": "solar-quiz-worker",
+  "main": "src/index.mjs",
+  "compatibility_date": "2026-12-01",
+  // 루트에서 공개할 파일만 public으로 복사한다. 루트 전체를 올리면 다른 파일까지 공개된다.
+  "build": { "command": "rm -rf public && mkdir -p public/talk public/eval && cp ../index.html ../deck.html public/ && cp ../talk/*.html public/talk/ && cp ../eval/score.html public/eval/" },
+  "assets": { "directory": "public" },
+  "d1_databases": [
+    { "binding": "DB", "database_name": "solar-quiz-db", "database_id": "57692511-6367-4aa1-a7f6-1965ba9681c4", "migrations_dir": "migrations" }
+  ],
+  "triggers": { "crons": ["*/10 * * * *"] },
+  "vars": {
+    "UPSTAGE_BASE": "https://api.upstage.ai",
+    "REASONING_EFFORT": "none",
+    "SELF_IMPROVE": "on",
+    "MIN_FAILURES": "5",
+    "META_EVERY": "3",
+    "CYCLE_CALL_BUDGET": "40",
+    "DAILY_CALL_BUDGET": "100",
+    "MIN_GAIN": "0.05"
+  }
+}
