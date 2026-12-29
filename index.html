@@ -51,7 +51,7 @@
     align-items: center;
     margin: -14px -8px 10px 0;
   }
-  .top a, .top .dev-tab {
+  .top a, .top button {
     display: inline-flex;
     align-items: center;
     gap: 4px;
@@ -67,7 +67,7 @@
     text-decoration: none;
     cursor: pointer;
   }
-  .top a:hover, .top .dev-tab:hover { background: var(--surface); color: var(--ink); }
+  .top a:hover, .top button:hover { background: var(--surface); color: var(--ink); }
   .top .arrow { font-size: 0.75rem; }
   .top .sep { width: 1px; height: 12px; background: var(--line); }
   .top .dev-tab b {
@@ -326,9 +326,23 @@
   }
   .cta .btn-text { margin-top: 4px; }
   /* 첫 화면: 예시 퀴즈는 PDF 고르는 칸 바로 아래 다른 길로, API 키는 만들기 버튼 아래 이유와 함께 둔다. */
-  .alt { margin-top: 4px; color: var(--muted); font-size: 0.9375rem; text-align: center; }
-  .alt .btn-text { padding: 8px 6px; color: var(--accent-text); font-weight: 700; }
-  .alt .btn-text:hover { background: var(--accent-soft); }
+  /* 데모(예시 퀴즈)를 보는 동안 맨 위에 띄우는 표시. 실제 사용 흐름과 헷갈리지 않게 한다. */
+  .demo-bar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 4px 12px;
+    margin: 0 0 20px;
+    padding: 6px 6px 6px 16px;
+    border-radius: 12px;
+    background: var(--accent-soft);
+    color: var(--accent-text);
+    font-size: 0.875rem;
+    font-weight: 700;
+  }
+  .demo-bar .btn-text { color: var(--accent-text); font-size: 0.875rem; font-weight: 700; text-decoration: underline; text-underline-offset: 3px; }
+  .demo-bar .btn-text:hover { background: var(--accent-soft-press); }
   .need { margin-top: 6px; color: var(--muted); font-size: 0.875rem; }
   .need .btn-text { padding: 8px 6px; color: var(--accent-text); font-size: 0.875rem; font-weight: 700; }
   .need .btn-text:hover { background: var(--accent-soft); }
@@ -794,11 +808,17 @@
 <div class="stage">
 <div class="page">
   <div class="top">
+    <button id="openSample" type="button">데모 보기</button>
+    <span class="sep" aria-hidden="true"></span>
     <a href="deck.html" target="_blank" rel="noopener">발표 자료<span class="arrow" aria-hidden="true">↗</span><span class="sr-only"> (새 탭)</span></a>
     <span class="sep" aria-hidden="true"></span>
     <a href="board/" target="_blank" rel="noopener">현황판<span class="arrow" aria-hidden="true">↗</span><span class="sr-only"> (새 탭)</span></a>
     <span class="sep" aria-hidden="true"></span>
     <button class="dev-tab" id="devOpen" type="button" aria-expanded="false" aria-controls="dev">상태창 <b class="num" id="devCount">0</b></button>
+  </div>
+  <div class="demo-bar" id="demoBar" hidden>
+    <span>데모예요 · 예시 PDF로 미리 만든 퀴즈를 보고 있어요</span>
+    <button class="btn-text" id="demoExit" type="button">내 PDF로 만들기</button>
   </div>
   <nav aria-label="진행 단계">
     <ol class="steps" id="steps">
@@ -820,7 +840,6 @@
         <iframe class="pdf-preview" id="preview" title="올린 PDF 미리 보기" hidden></iframe>
       </label>
       <p class="notice" id="fileError" role="alert"></p>
-      <p class="alt">PDF가 없다면 <button class="btn-text" id="openSample" type="button">예시 퀴즈 보기</button></p>
 
       <div class="cta" id="startBox">
         <button class="btn" id="start" type="button" disabled>퀴즈 만들기</button>
@@ -972,6 +991,7 @@
     position: 0,
     graded: false,
     running: null, // 만드는 중이면 AbortController
+    demo: false, // 예시 퀴즈(데모)를 보는 중인지
     view: "upload"
   };
 
@@ -1090,6 +1110,8 @@
 
   function show(view) {
     state.view = view;
+    if (view === "upload") state.demo = false;
+    $("demoBar").hidden = !state.demo;
     drawDev();
     let step = 1;
     document.querySelectorAll("[data-view]").forEach((section) => {
@@ -1368,6 +1390,7 @@
   }
 
   async function makeQuiz() {
+    state.demo = false;
     const run = new AbortController();
     state.running = run;
     clearCalls();
@@ -1436,7 +1459,9 @@
   }
 
   $("start").addEventListener("click", makeQuiz);
+  $("demoExit").addEventListener("click", () => show("upload"));
   $("openSample").addEventListener("click", () => {
+    state.demo = true;
     const { quiz, calls } = JSON.parse($("sample").textContent);
     clearCalls();
     calls.forEach((call) => onCall(call));
