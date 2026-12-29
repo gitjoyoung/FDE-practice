@@ -750,7 +750,7 @@
   <nav aria-label="진행 단계">
     <ol class="steps" id="steps">
       <li class="step" data-step="1"><button class="step-btn" type="button"><span class="step-index">01</span><span class="step-label">PDF 올리기</span></button></li>
-      <li class="step" data-step="2"><button class="step-btn" type="button"><span class="step-index">02</span><span class="step-label">만들기</span></button></li>
+      <li class="step" data-step="2"><button class="step-btn" type="button"><span class="step-index">02</span><span class="step-label">문제 만들기</span></button></li>
       <li class="step" data-step="3"><button class="step-btn" type="button"><span class="step-index">03</span><span class="step-label">요약·퀴즈</span></button></li>
       <li class="step" data-step="4"><button class="step-btn" type="button"><span class="step-index">04</span><span class="step-label">채점</span></button></li>
     </ol>
@@ -761,8 +761,8 @@
       <h1 tabindex="-1">강의 PDF로 복습 문제 5개를 만들어요</h1>
 
       <label class="drop" id="drop">
-        <strong id="fileName">PDF 고르기</strong>
-        <span id="fileInfo">끌어다 놓아도 돼요 · 50MB, 100쪽까지</span>
+        <strong id="fileName">강의 PDF 올리기</strong>
+        <span id="fileInfo">눌러서 고르거나 여기로 끌어다 놓으세요 · 50MB, 100쪽까지</span>
         <input id="pdfInput" class="sr-only" type="file" accept="application/pdf,.pdf">
         <iframe class="pdf-preview" id="preview" title="올린 PDF 미리 보기" hidden></iframe>
       </label>
@@ -846,7 +846,7 @@
       </div>
       <div class="more">
         <button class="btn-text" id="retryAll" type="button">처음부터 다시 풀기</button>
-        <button class="btn-text" id="save" type="button">JSON으로 저장</button>
+        <button class="btn-text" id="save" type="button">퀴즈 파일로 저장</button>
         <button class="btn-text" id="another" type="button">다른 PDF 올리기</button>
       </div>
     </section>
@@ -872,7 +872,7 @@
       <button class="key-register-btn" id="saveKeyBtn" type="button">등록</button>
     </div>
     <div id="keyStatus"></div>
-    <p class="lead key-notice">서버만 풀 수 있게 잠가 이 브라우저에 둬요. 공유 컴퓨터에서는 등록하지 마세요.</p>
+    <p class="lead key-notice">키는 서버만 열 수 있게 잠가서 이 브라우저에 저장해요. 여러 사람이 함께 쓰는 컴퓨터에서는 등록하지 마세요.</p>
   </div>
   <div class="dev-scope">
     <label><input class="sr-only" type="radio" name="scope" value="here" checked><span>이 화면</span></label>
@@ -946,7 +946,7 @@
 
   async function sealKey(plainKey) {
     const res = await fetch("https://solar-quiz-worker.githuborigin.workers.dev/api/pubkey", { cache: "no-store" });
-    if (!res.ok) throw new Error("공개키를 받지 못함");
+    if (!res.ok) throw new Error("서버에서 공개키를 받지 못했어요");
     const { kid, publicKey, now } = await res.json();
 
     const utf8 = new TextEncoder();
@@ -971,7 +971,7 @@
 
   function keyHeaders() {
     const box = localStorage.getItem(KEY_BOX);
-    if (!box) throw new Error("저장된 키가 없음");
+    if (!box) throw new Error("저장된 키가 없어요");
     return { "X-Encrypted-Key": box };
   }
 
@@ -1101,7 +1101,7 @@
           }).flatMap(([k, v]) => [el("dt", { textContent: k }), el("dd", { textContent: v })])),
           ...(system ? [part("시스템 메시지 (system) · 역할과 규칙", system, true)] : []),
           ...(user ? [part(`유저 메시지 (user) · 넘긴 자료${mark("user")}`, user)] : []),
-          ...(format ? [part("반환값 강제 (response_format) · 이 틀대로만 답하게 해요", JSON.stringify(format, null, 2), true)] : []),
+          ...(format ? [part("응답 형식 (response_format) · 이 틀대로만 답하게 해요", JSON.stringify(format, null, 2), true)] : []),
           part(`실제로 보낸 요청 전체 (JSON)${mark("user")}`, JSON.stringify(request.body, null, 2)),
           part(`받은 답 (response)${mark("response")}`, "기다리고 있어요")
         )
@@ -1122,8 +1122,8 @@
       last.firstChild.textContent = "받은 답의 모양 (response JSON)";
     }
     if (tokens) {
-      row.querySelector("dl").append(el("dt", { textContent: "tokens" }),
-        el("dd", { textContent: `보냄 ${tokens.input.toLocaleString()} · 받음 ${tokens.output.toLocaleString()}` }));
+      row.querySelector("dl").append(el("dt", { textContent: "토큰" }),
+        el("dd", { textContent: `보낸 ${tokens.input.toLocaleString()} · 받은 ${tokens.output.toLocaleString()}` }));
     }
     drawDev();
   }
@@ -1188,7 +1188,7 @@
 
     state.file = file;
     $("fileName").textContent = file.name;
-    $("fileInfo").textContent = `${formatSize(file.size)} · 눌러서 바꾸기`;
+    $("fileInfo").textContent = `${formatSize(file.size)} · 누르면 다른 파일로 바꿔요`;
     $("drop").classList.add("has-file");
     if (previewUrl) URL.revokeObjectURL(previewUrl);
     previewUrl = URL.createObjectURL(file);
@@ -1218,7 +1218,7 @@
 
   // PDF에서 읽은 글을 보여 주는 상자. 만드는 중에는 펼쳐 두고, 요약 화면에서는 접어 둔다.
   function drawSource(id, text, name, folded = false) {
-    const save = el("button", { type: "button", className: "btn-text", textContent: "txt 저장" });
+    const save = el("button", { type: "button", className: "btn-text", textContent: "텍스트 파일로 저장" });
     save.addEventListener("click", () => saveFile(`${name}.txt`, text, "text/plain;charset=utf-8"));
     if (folded) {
       $(id).replaceChildren(el("details", { className: "source-fold" },
@@ -1303,7 +1303,7 @@
     drawJobs();
     $("makingSource").replaceChildren();
     $("makingTitle").textContent = "문제를 만들고 있어요";
-    $("makingLead").textContent = "1~2분 걸려요. 창은 열어 두세요.";
+    $("makingLead").textContent = "1~2분쯤 걸려요. 그동안 이 창을 닫지 마세요.";
     $("tryAgain").hidden = true;
     $("stop").textContent = "그만두기";
     show("making");
@@ -1580,7 +1580,7 @@
           ),
           el("p", { className: "explain", textContent: q.explanation }),
           el("details", {},
-            el("summary", { textContent: "검사 근거" }),
+            el("summary", { textContent: "풀이 근거 보기" }),
             el("p", { textContent: q.solverReason }),
             ...q.evidenceIds.flatMap((id) => [
               el("blockquote", { textContent: lineText(id) }),
