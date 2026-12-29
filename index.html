@@ -56,6 +56,7 @@
     text-decoration: none;
   }
   .deck-link:hover { background: var(--accent-soft); }
+  .deck-link + .deck-link { margin-left: 0; }
 
   .page {
     max-width: 640px;
@@ -718,6 +719,7 @@
 <div class="stage">
 <div class="page">
   <a class="deck-link" href="deck.html" target="_blank" rel="noopener">발표 자료<span class="sr-only"> (새 탭)</span></a>
+  <a class="deck-link" href="status.html" target="_blank" rel="noopener">현황판<span class="sr-only"> (새 탭)</span></a>
   <nav aria-label="진행 단계">
     <ol class="steps" id="steps">
       <li class="step" data-step="1"><button class="step-btn" type="button"><span class="step-index">01</span><span class="step-label">PDF 올리기</span></button></li>

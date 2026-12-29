@@ -4,6 +4,7 @@
 
 - 앱: https://solar-quiz-worker.githuborigin.workers.dev
 - 발표 자료: [deck.html](https://gitjoyoung.github.io/FDE-practice/deck.html) (5장, 좌우 화살표로 넘깁니다)
+- 현황판: [status.html](https://gitjoyoung.github.io/FDE-practice/status.html)
 
 | 순서 | 슬라이드 | 내용 |
 |---|---|---|
@@ -82,6 +83,7 @@ PDF 업로드 → 파싱 → 요약 → 요약 검수 → 퀴즈 생성 → 퀴�
 ├── talk/                      # 과제 소개와 로드맵 한 화면씩, 발표 대본
 ├── topic.html                 # 주제 페이지
 ├── eval/score.html            # 발표 채점표
+├── status.html                # 현황판. 과제, 지표, 로드맵, 막힌 것, 결과물 링크
 ├── solar-agents-plan-v2.md    # 에이전트 설계
 └── AGENTS.md                  # 에이전트 작업 규칙
 ```
