@@ -35,7 +35,8 @@
   .bar.now i { background:var(--accent); } .bar.now strong { color:var(--accent-text); font-size:96px; }
   .shots { width:100%; display:flex; justify-content:center; align-items:center; gap:56px; }
   .shots { margin-top:64px; } .shots .phone { width:350px; } .shots .arrow { font-size:64px; color:var(--muted); margin-top:-60px; }
-  .open { position:absolute; right:120px; top:104px; padding:20px 44px; border-radius:var(--r); background:var(--accent-text); color:#fff; font-weight:700; text-decoration:none; }
+  .demo { flex:1; display:grid; grid-template-columns:1fr 1fr; gap:120px; align-items:center; } .demo .points { margin-top:0; }
+  .open { display:inline-block; margin-top:56px; padding:28px 64px; font-size:44px; border-radius:var(--r); background:var(--accent-text); color:#fff; font-weight:700; text-decoration:none; }
   .open:focus-visible, .more:focus-visible { outline:6px solid var(--accent); outline-offset:4px; }
   .points { list-style:none; display:grid; gap:52px; margin-top:64px; }
   .points b { display:block; font-size:48px; letter-spacing:-.02em; } .points span { color:var(--muted); }
