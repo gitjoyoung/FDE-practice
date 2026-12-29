@@ -1,0 +1,101 @@
+# main에 push하면 테스트를 먼저 돌리고, 통과할 때만 페이지와 Worker를 올린다.
+# 페이지: GitHub Pages가 gh-pages 브랜치에서 나오므로 그 브랜치를 main과 같게 맞춘다.
+# Worker: 저장소 비밀값 CLOUDFLARE_API_TOKEN, CLOUDFLARE_ACCOUNT_ID가 있을 때만 wrangler deploy 한다. 없으면 건너뛴다.
+# D1 마이그레이션과 Worker 비밀값(KEYBOX_PRIVATE_JWK, UPSTAGE_API_KEY)은 여기서 바꾸지 않는다.
+name: test-and-deploy
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: deploy-${{ github.ref }}
+  cancel-in-progress: false
+
+env:
+  WRANGLER_SEND_METRICS: "false"
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: worker
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: worker/package-lock.json
+      - run: npm ci
+      - name: 키 봉인 단위 테스트
+        run: node test/keybox.test.mjs
+      - name: 로컬 Worker와 빈 D1 준비
+        run: |
+          printf "UPSTAGE_BASE=http://127.0.0.1:9999\nUPSTAGE_API_KEY=owner-key\nKEYBOX_PRIVATE_JWK='%s'\n" "$(node test/new-keypair.mjs)" > .dev.vars
+          npx wrangler d1 migrations apply solar-quiz-db --local
+      - name: 전체 흐름 테스트 (가짜 Upstage)
+        run: |
+          node test/mock-upstage.mjs > mock.log 2>&1 &
+          npx wrangler dev --port 8787 > dev.log 2>&1 &
+          for i in $(seq 1 60); do curl -sf http://127.0.0.1:8787/api/status > /dev/null && break; sleep 2; done
+          MOCK_LOG=http://127.0.0.1:9999/__log node test/flow.mjs http://127.0.0.1:8787
+      - name: 실패하면 로그 보기
+        if: failure()
+        run: tail -n 60 dev.log mock.log || true
+
+  pages:
+    needs: test
+    if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: gh-pages를 main과 같게 맞추기
+        # 앞으로만 옮긴다. gh-pages에 따로 커밋한 것이 있으면 덮어쓰지 않고 멈춘다.
+        run: git push origin HEAD:refs/heads/gh-pages
+
+  worker:
+    needs: test
+    if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: worker
+    env:
+      CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+      CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+    steps:
+      - name: 배포 토큰 확인
+        id: token
+        working-directory: .
+        run: |
+          if [ -z "$CLOUDFLARE_API_TOKEN" ]; then
+            echo "::notice::CLOUDFLARE_API_TOKEN 비밀값이 없어 Worker 배포를 건너뜁니다."
+            echo "ok=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "ok=true" >> "$GITHUB_OUTPUT"
+          fi
+      - if: steps.token.outputs.ok == 'true'
+        uses: actions/checkout@v4
+      - if: steps.token.outputs.ok == 'true'
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: worker/package-lock.json
+      - if: steps.token.outputs.ok == 'true'
+        run: npm ci
+      - if: steps.token.outputs.ok == 'true'
+        name: Worker 배포
+        run: npx wrangler deploy

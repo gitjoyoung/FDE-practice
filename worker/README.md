@@ -50,6 +50,10 @@ MOCK_LOG=http://127.0.0.1:9999/__log node test/flow.mjs http://127.0.0.1:8787  #
 ```
 키 봉인만 확인할 때는 wrangler 없이 `node test/keybox.test.mjs` 를 돌린다.
 
+## 자동 배포
+`.github/workflows/deploy.yml`이 main push마다 단위 테스트와 `flow.mjs`를 먼저 돌린다. 통과하면 gh-pages 브랜치를 main과 같게 맞춰 GitHub Pages를 갱신하고, 저장소 비밀값 `CLOUDFLARE_API_TOKEN`과 `CLOUDFLARE_ACCOUNT_ID`가 있으면 `wrangler deploy`로 Worker도 올린다. 비밀값이 없으면 Worker 배포는 건너뛴다.
+D1 마이그레이션(`wrangler d1 migrations apply --remote`)과 Worker 비밀값 교체는 자동으로 하지 않는다.
+
 ## 알아 둘 것
 - `quizzes` 테이블에는 완성된 퀴즈(PDF에서 읽은 글 포함)가 키마다 최근 50개 남는다. 제목, 요약, 문제, 근거 문장은 누구나 볼 수 있다. 주인은 Upstage 키의 해시로 구분하므로 키를 바꾸면 예전 퀴즈를 지울 수 없다.
 - `samples` 테이블에는 통과한 요약의 원문 텍스트가 들어간다(최근 12개). 민감한 PDF라면 지우거나 저장을 끈다.
