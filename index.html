@@ -817,7 +817,7 @@
     <button class="dev-tab" id="devOpen" type="button" aria-expanded="false" aria-controls="dev">상태창 <b class="num" id="devCount">0</b></button>
   </div>
   <div class="demo-bar" id="demoBar" hidden>
-    <span>데모예요 · 예시 PDF로 미리 만든 퀴즈를 보고 있어요</span>
+    <span>데모 · 예시 PDF로 미리 만든 퀴즈예요</span>
     <button class="btn-text" id="demoExit" type="button">내 PDF로 만들기</button>
   </div>
   <nav aria-label="진행 단계">
@@ -1110,8 +1110,7 @@
 
   function show(view) {
     state.view = view;
-    if (view === "upload") state.demo = false;
-    $("demoBar").hidden = !state.demo;
+    $("demoBar").hidden = !(state.demo && view !== "upload");
     drawDev();
     let step = 1;
     document.querySelectorAll("[data-view]").forEach((section) => {
@@ -1459,7 +1458,14 @@
   }
 
   $("start").addEventListener("click", makeQuiz);
-  $("demoExit").addEventListener("click", () => show("upload"));
+  // 데모에서 나오면 예시 퀴즈를 내려놓아, 단계 표시로 다시 데모에 들어가지 않게 한다.
+  $("demoExit").addEventListener("click", () => {
+    state.demo = false;
+    state.quiz = null;
+    state.graded = false;
+    clearCalls();
+    show("upload");
+  });
   $("openSample").addEventListener("click", () => {
     state.demo = true;
     const { quiz, calls } = JSON.parse($("sample").textContent);
