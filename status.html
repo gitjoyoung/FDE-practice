@@ -134,7 +134,8 @@
   @media (max-width: 759px) {
     .board { grid-template-columns: 1fr; gap: 20px; }
     .tabs { flex-direction: row; gap: 4px; overflow-x: auto; margin: 0 -20px; padding: 0 20px; scrollbar-width: none; }
-    .tab { flex: none; width: auto; padding: 10px 14px; }
+    .tabs li { flex: none; }
+    .tab { width: auto; padding: 10px 14px; white-space: nowrap; }
     .tab::before { inset: auto 12px 4px 12px; width: auto; height: 3px; }
     h1 { font-size: 1.5rem; }
   }
