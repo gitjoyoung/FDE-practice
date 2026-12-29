@@ -40,11 +40,11 @@ export async function publicKeyInfo(env) {
 
 export async function openKey(request, env) {
   const sealed = request.headers.get("x-encrypted-key");
-  if (!sealed) throw new KeyBoxError("NO_KEY", "API 키가 전달되지 않았어요. 업로드 화면에서 키를 저장해 주세요.");
+  if (!sealed) throw new KeyBoxError("NO_KEY", "API 키를 등록해 주세요.");
   const keys = await loadKeys(env);
   const [version, kid, epk, iv, ciphertext, ...extra] = sealed.split(".");
   if (version === "v2" && kid !== keys.kid) {
-    throw new KeyBoxError("KEY_ROTATED", "보안 키가 바뀌었어요. API 키를 다시 입력해 저장해 주세요.");
+    throw new KeyBoxError("KEY_ROTATED", "보안 키가 바뀌었어요. API 키를 다시 등록해 주세요.");
   }
   let payload;
   try {
@@ -62,14 +62,14 @@ export async function openKey(request, env) {
     );
     payload = JSON.parse(new TextDecoder().decode(plain));
   } catch {
-    throw new KeyBoxError("BAD_KEY_BOX", "저장된 키를 풀지 못했어요. API 키를 다시 입력해 저장해 주세요.");
+    throw new KeyBoxError("BAD_KEY_BOX", "저장된 키를 풀지 못했어요. API 키를 다시 등록해 주세요.");
   }
   const age = Date.now() - payload.iat;
   if (typeof payload.iat !== "number" || age < -CLOCK_SKEW_MS || age > SEALED_KEY_MAX_AGE_MS) {
-    throw new KeyBoxError("KEY_EXPIRED", "저장한 지 오래된 키예요. API 키를 다시 입력해 저장해 주세요.");
+    throw new KeyBoxError("KEY_EXPIRED", "등록한 지 30일이 지났어요. API 키를 다시 등록해 주세요.");
   }
   // 헤더에 넣을 수 없는 글자(줄바꿈, 한글 등)는 여기서 거른다.
   const key = typeof payload.key === "string" ? payload.key.trim() : "";
-  if (!/^[\x21-\x7e]{1,512}$/.test(key)) throw new KeyBoxError("NO_KEY", "API 키 형식이 맞지 않아요. 키를 다시 저장해 주세요.");
+  if (!/^[\x21-\x7e]{1,512}$/.test(key)) throw new KeyBoxError("NO_KEY", "API 키 형식이 맞지 않아요. 다시 등록해 주세요.");
   return key;
 }

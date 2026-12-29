@@ -69,7 +69,7 @@ function loadPage(stored) {
   return { items, state, status };
 }
 const old = loadPage({ upstage_crypto_key: "aes", upstage_api_key: "{}", upstage_key_mask: "up_t···7890" });
-assert.equal(old.items.size, 0); assert.equal(old.state.apiKeySaved, false); assert.match(old.status.textContent, /입력해 저장/); ok("예전 AES 키와 암호문을 지우고 다시 입력하라고 안내한다");
+assert.equal(old.items.size, 0); assert.equal(old.state.apiKeySaved, false); assert.match(old.status.textContent, /다시 등록/); ok("예전 AES 키와 암호문을 지우고 다시 입력하라고 안내한다");
 const fresh = loadPage({ upstage_key_box: box, upstage_key_mask: "up_t···7890" });
 assert.equal(fresh.items.size, 2); assert.equal(fresh.state.apiKeySaved, true); assert.equal(fresh.status.rendered, true); ok("새 방식으로 저장한 봉인본은 그대로 쓴다");
 
