@@ -18,6 +18,7 @@
 <body>
 <div id="out"></div>
 <script>
+  function fit(f) { f.style.height = f.contentDocument.documentElement.scrollHeight + "px"; }
   const variants = [
     ["now", "지금", "막대가 가늘고 숫자가 흐려서 지금 단계가 한눈에 안 보이고, 메뉴 셋이 제각각 떠 있어요."],
     ["a", "A. 칸 격자", "네 칸을 하나의 틀로 묶고, 지금 칸을 검게 채워요. 지나온 칸은 파랗게 남아요."],
@@ -33,9 +34,9 @@
     sec.innerHTML = `<h2>${name}</h2><p>${note}</p><div class="row"></div>`;
     const row = sec.querySelector(".row");
     for (const [s, label] of [[1, "1단계"], [3, "3단계"], [4, "4단계"]]) {
-      row.insertAdjacentHTML("beforeend", `<figure><figcaption>휴대폰 · ${label}</figcaption><iframe src="frame.html?v=${v}&s=${s}" width="360" height="${s === 1 ? 600 : 230}" title="${name} ${label}"></iframe></figure>`);
+      row.insertAdjacentHTML("beforeend", `<figure><figcaption>휴대폰 · ${label}</figcaption><iframe src="frame.html?v=${v}&s=${s}" width="360" height="230" onload="fit(this)" title="${name} ${label}"></iframe></figure>`);
     }
-    row.insertAdjacentHTML("beforeend", `<figure><figcaption>넓은 화면 · 1단계</figcaption><iframe src="frame.html?v=${v}&s=1" width="640" height="600" title="${name} 넓은 화면"></iframe></figure>`);
+    row.insertAdjacentHTML("beforeend", `<figure><figcaption>넓은 화면 · 1단계</figcaption><iframe src="frame.html?v=${v}&s=1" width="640" height="230" onload="fit(this)" title="${name} 넓은 화면"></iframe></figure>`);
     out.append(sec);
   }
 </script>
