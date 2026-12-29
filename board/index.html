@@ -1,0 +1,722 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>이번 주 현황판 — 배운 내용 정리 + 퀴즈 제작</title>
+<style>
+  :root {
+    --ink: #111111;
+    --muted: #6b7280;
+    --line: #e5e7eb;
+    --soft: #f6f7f9;
+    --body: #374151;
+    --done-bg: #e8f5ec;
+    --done-ink: #1b5e20;
+    --next-bg: #e8f0fe;
+    --next-ink: #1a4b8f;
+    --todo-bg: #fff4d6;
+    --todo-ink: #6b4b00;
+  }
+
+  * {
+    box-sizing: border-box;
+  }
+
+  html {
+    font-size: 16px;
+  }
+
+  body {
+    margin: 0;
+    background: #ffffff;
+    color: var(--ink);
+    font-family: -apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo", "Malgun Gothic", "Pretendard", sans-serif;
+    font-size: 1rem;
+    line-height: 1.65;
+    word-break: keep-all;
+    line-break: strict;
+    overflow-wrap: anywhere;
+    -webkit-font-smoothing: antialiased;
+  }
+
+  .top {
+    height: 6px;
+    background: var(--ink);
+  }
+
+  .page {
+    max-width: 980px;
+    margin: 0 auto;
+    padding: 40px 24px 72px;
+  }
+
+  .eyebrow {
+    margin: 0 0 10px;
+    color: var(--muted);
+    font-size: 13px;
+    font-weight: 700;
+    letter-spacing: 0.08em;
+  }
+
+  h1 {
+    margin: 0 0 18px;
+    font-size: clamp(1.75rem, 4.2vw, 2.5rem);
+    font-weight: 800;
+    line-height: 1.25;
+    letter-spacing: -0.03em;
+  }
+
+  .dek {
+    max-width: 72ch;
+    margin: 0 0 28px;
+    color: var(--body);
+    font-size: 1.06rem;
+    line-height: 1.75;
+  }
+
+  .tabs {
+    display: flex;
+    gap: 6px;
+    overflow-x: auto;
+    padding: 6px;
+    margin: 0 0 24px;
+    background: var(--soft);
+    border-radius: 999px;
+    scrollbar-width: none;
+  }
+
+  .tabs::-webkit-scrollbar {
+    display: none;
+  }
+
+  .tab {
+    flex: 0 0 auto;
+    appearance: none;
+    border: 0;
+    border-radius: 999px;
+    background: transparent;
+    color: #4b5563;
+    font: inherit;
+    font-size: 0.9rem;
+    font-weight: 600;
+    line-height: 1.5;
+    padding: 10px 16px;
+    cursor: pointer;
+    white-space: nowrap;
+  }
+
+  .tab:hover {
+    color: var(--ink);
+  }
+
+  .tab[aria-selected="true"] {
+    background: #ffffff;
+    color: var(--ink);
+    box-shadow: 0 1px 2px rgba(0, 0, 0, 0.08);
+  }
+
+  .tab:focus-visible {
+    outline: 2px solid var(--ink);
+    outline-offset: 2px;
+  }
+
+  .panel {
+    padding: 28px;
+    background: #ffffff;
+    border: 1px solid var(--line);
+    border-radius: 18px;
+  }
+
+  .panel[hidden] {
+    display: none;
+  }
+
+  .panel-head {
+    display: flex;
+    align-items: baseline;
+    gap: 12px;
+    margin: 0 0 18px;
+  }
+
+  .num {
+    color: var(--muted);
+    font-size: 13px;
+    font-weight: 700;
+    font-variant-numeric: tabular-nums;
+  }
+
+  h2 {
+    margin: 0;
+    font-size: 1.375rem;
+    font-weight: 800;
+    line-height: 1.35;
+    letter-spacing: -0.02em;
+  }
+
+  .lead {
+    margin: 0 0 20px;
+    color: var(--body);
+    font-size: 0.95rem;
+    line-height: 1.75;
+  }
+
+  .facts {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+    gap: 14px 20px;
+    margin: 0;
+    padding: 18px;
+    background: var(--soft);
+    border-radius: 12px;
+  }
+
+  .facts div {
+    margin: 0;
+  }
+
+  .facts dt {
+    margin: 0 0 2px;
+    color: var(--muted);
+    font-size: 0.78rem;
+    font-weight: 700;
+    line-height: 1.5;
+  }
+
+  .facts dd {
+    margin: 0;
+    font-size: 0.9rem;
+    line-height: 1.6;
+  }
+
+  .table-wrap {
+    margin-top: 18px;
+    overflow-x: auto;
+  }
+
+  table {
+    width: 100%;
+    min-width: 720px;
+    border-collapse: collapse;
+    font-size: 0.9rem;
+    line-height: 1.6;
+  }
+
+  caption {
+    padding: 0 0 10px;
+    color: var(--muted);
+    font-size: 0.85rem;
+    text-align: left;
+  }
+
+  th {
+    padding: 10px 12px;
+    border-top: 1px solid var(--ink);
+    border-bottom: 1px solid var(--line);
+    color: var(--ink);
+    font-size: 0.82rem;
+    font-weight: 700;
+    text-align: left;
+    white-space: nowrap;
+  }
+
+  td {
+    padding: 12px;
+    border-bottom: 1px solid var(--line);
+    color: var(--body);
+    vertical-align: top;
+  }
+
+  tbody tr:last-child td {
+    border-bottom: 0;
+  }
+
+  .badge {
+    display: inline-block;
+    padding: 3px 9px;
+    border-radius: 999px;
+    font-size: 0.78rem;
+    font-weight: 700;
+    line-height: 1.6;
+    white-space: nowrap;
+  }
+
+  .badge-done {
+    color: var(--done-ink);
+    background: var(--done-bg);
+  }
+
+  .badge-next {
+    color: var(--next-ink);
+    background: var(--next-bg);
+  }
+
+  .badge-todo {
+    color: var(--todo-ink);
+    background: var(--todo-bg);
+  }
+
+  .note {
+    margin: 14px 0 0;
+    color: var(--muted);
+    font-size: 0.85rem;
+    line-height: 1.7;
+  }
+
+  code {
+    padding: 1px 4px;
+    border-radius: 4px;
+    background: #f3f4f6;
+    font-size: 0.95em;
+  }
+
+  ul.links {
+    margin: 18px 0 0;
+    padding: 0;
+    list-style: none;
+    border-top: 1px solid var(--line);
+  }
+
+  ul.links li {
+    padding: 14px 0;
+    border-bottom: 1px solid var(--line);
+  }
+
+  ul.links a {
+    color: var(--ink);
+    font-weight: 700;
+    text-decoration: none;
+  }
+
+  ul.links a:hover {
+    text-decoration: underline;
+  }
+
+  ul.links .note {
+    display: block;
+    margin: 2px 0 0;
+  }
+
+  .retro {
+    margin: 0;
+  }
+
+  .retro div {
+    padding: 18px 0;
+    border-top: 1px solid var(--line);
+  }
+
+  .retro dt {
+    margin: 0 0 6px;
+    font-weight: 700;
+  }
+
+  .retro dd {
+    max-width: 68ch;
+    margin: 0;
+    color: var(--body);
+    line-height: 1.75;
+  }
+
+  footer {
+    margin-top: 32px;
+    padding-top: 20px;
+    border-top: 1px solid var(--line);
+    color: var(--muted);
+    font-size: 0.82rem;
+    line-height: 1.8;
+  }
+
+  @media (max-width: 600px) {
+    .page {
+      padding: 28px 16px 56px;
+    }
+
+    .panel {
+      padding: 20px;
+    }
+
+    h1 {
+      font-size: 1.625rem;
+    }
+
+    .dek {
+      font-size: 1rem;
+    }
+
+    table {
+      min-width: 640px;
+      font-size: 0.85rem;
+    }
+
+    th,
+    td {
+      padding: 10px;
+    }
+  }
+
+  @media print {
+    .top {
+      display: none;
+    }
+
+    .page {
+      max-width: none;
+      padding: 0;
+    }
+
+    .panel {
+      break-inside: avoid;
+      border: 0;
+      padding: 0;
+    }
+
+    .panel[hidden] {
+      display: block;
+    }
+  }
+</style>
+</head>
+<body>
+<div class="top"></div>
+<!-- ✦ ✦ ✦ -->
+<main class="page">
+  <header>
+    <p class="eyebrow">◆ 이번 주 현황판</p>
+    <h1>배운 내용 정리 + 퀴즈 제작</h1>
+    <p class="dek">강의 PDF 1건을 올려서, 12세 이하도 이해할 수 있는 파인만식 정답·해설이 붙은 객관식 5개 이상의 결과 화면 1개를 만드는 일이에요. Day 2부터 Day 6까지 순서대로 확인하는 현황판이에요.</p>
+  </header>
+
+  <div class="tabs" role="tablist" aria-label="현황판 항목">
+    <button type="button" class="tab" id="tab-task" aria-controls="task" aria-selected="true">1 과제</button>
+    <button type="button" class="tab" id="tab-status" aria-controls="status" aria-selected="false">2 지금과 목표</button>
+    <button type="button" class="tab" id="tab-roadmap" aria-controls="roadmap" aria-selected="false">3 로드맵</button>
+    <button type="button" class="tab" id="tab-blockers" aria-controls="blockers" aria-selected="false">4 막힌 것과 도움</button>
+    <button type="button" class="tab" id="tab-links" aria-controls="links" aria-selected="false">5 결과물 링크</button>
+    <button type="button" class="tab" id="tab-retro" aria-controls="retro" aria-selected="false">6 일주일 회고</button>
+  </div>
+
+  <section class="panel" id="task" role="tabpanel" aria-labelledby="tab-task">
+    <div class="panel-head">
+      <span class="num">✦ 1</span>
+      <h2>과제</h2>
+    </div>
+    <p class="lead">강의 PDF 1건을 웹에 올리면, 12세 이하도 이해할 수 있는 파인만식 정답·해설이 담긴 객관식 5개 이상의 결과 화면 1개를 만드는 일이에요.</p>
+    <dl class="facts">
+      <div>
+        <dt>담당자</dt>
+        <dd>조영</dd>
+      </div>
+      <div>
+        <dt>사용자</dt>
+        <dd>강의를 듣고 혼자 복습하려는 교육생</dd>
+      </div>
+      <div>
+        <dt>자료</dt>
+        <dd>강의 PDF 1건(약 37쪽, 한국어 텍스트와 이미지)</dd>
+      </div>
+    </dl>
+  </section>
+
+  <section class="panel" id="status" role="tabpanel" aria-labelledby="tab-status" hidden>
+    <div class="panel-head">
+      <span class="num">✦ 2</span>
+      <h2>지금과 목표</h2>
+    </div>
+    <p class="lead">주제 페이지의 성공 기준을 작업 단위로 쪼갰어요. 총 16개 중 11개를 확인했고 5개는 아직이에요. 12월 24일에는 8개였어요.</p>
+    <div class="table-wrap">
+      <table>
+        <caption>지금과 목표 표</caption>
+        <thead>
+          <tr>
+            <th scope="col">지표</th>
+            <th scope="col">지금 값</th>
+            <th scope="col">목표 값</th>
+            <th scope="col">재는 방법</th>
+            <th scope="col">점수</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td>① PDF 웹 업로드</td>
+            <td>PDF를 끌어다 놓거나 골라서 올리면 그 자리에서 미리 보여요. PDF 읽기도 연결돼서 100쪽까지 읽어요.</td>
+            <td>PDF 1건을 웹에 올리고, 업로드한 파일에 접근 가능</td>
+            <td>업로드 후 파일 접근 확인</td>
+            <td><span class="badge badge-done">확인됨</span></td>
+          </tr>
+          <tr>
+            <td>② 입력 내용과 대조</td>
+            <td>예시 PDF가 37쪽 한국어 자료인 것은 맞아요. 이미지 속 내용은 읽지 못해서 다 맞춰 보지 못했어요.</td>
+            <td>입력 내용과 실제 PDF가 일치함을 확인</td>
+            <td>입력 내용(1건·약 37쪽·한국어 텍스트와 이미지)과 대조</td>
+            <td><span class="badge badge-todo">아직</span></td>
+          </tr>
+          <tr>
+            <td>③ 학습 목적 요약(3줄)</td>
+            <td>PDF마다 목적 3문장을 써요.</td>
+            <td>학습 목적 요약 3줄 작성</td>
+            <td>요약이 있는지, 3줄인지 확인</td>
+            <td><span class="badge badge-done">확인됨</span></td>
+          </tr>
+          <tr>
+            <td>④ 실제 내용 요약(3줄)</td>
+            <td>PDF마다 내용 3문장을 써요.</td>
+            <td>실제 내용 요약 3줄 작성</td>
+            <td>요약이 있는지, 3줄인지 확인</td>
+            <td><span class="badge badge-done">확인됨</span></td>
+          </tr>
+          <tr>
+            <td>⑤ 원시 문제 작성(5개 이상)</td>
+            <td>올린 PDF마다 5문제를 만들어요. 23번 실행해 21번 퀴즈가 나왔어요.</td>
+            <td>객관식 5개 이상 문제 작성</td>
+            <td>문제 수 5개 이상 확인</td>
+            <td><span class="badge badge-done">확인됨</span></td>
+          </tr>
+          <tr>
+            <td>⑥ 정답 지정</td>
+            <td>문제마다 정답이 1개씩 있어요.</td>
+            <td>문제마다 정답 1개 지정</td>
+            <td>문제별 정답 1개 여부 확인</td>
+            <td><span class="badge badge-done">확인됨</span></td>
+          </tr>
+          <tr>
+            <td>⑦ 파인만식 해설(12세 이하 이해 가능)</td>
+            <td>12살도 알 수 있게 쓰도록 지시했어요. 정말 쉬운지는 사람이 확인하지 않았어요.</td>
+            <td>12세 이하도 이해할 수 있는 파인만식 해설</td>
+            <td>해설이 파인만식인지, 12세 이하 이해 가능한지 확인</td>
+            <td><span class="badge badge-todo">아직</span></td>
+          </tr>
+          <tr>
+            <td>⑧ 5문제 전 숨김</td>
+            <td>예시 퀴즈로 확인했어요. 5문제를 다 풀고 채점하기 전에는 해설이 나오지 않아요.</td>
+            <td>5문제 전부 풀기 전에는 어떤 문제의 정답·해설도 보이지 않음</td>
+            <td>1~4번 풀이 단계에서 정답·해설 미노출 확인</td>
+            <td><span class="badge badge-done">확인됨</span></td>
+          </tr>
+          <tr>
+            <td>⑨ 제출 후 정답·오답 상태</td>
+            <td>예시 퀴즈로 확인했어요. 문제마다 맞았어요·틀렸어요가 보이고, 틀린 문제는 해설이 펼쳐져요.</td>
+            <td>제출 후 문제별로 정답·오답 상태가 보임</td>
+            <td>제출 후 상태 표시 확인</td>
+            <td><span class="badge badge-done">확인됨</span></td>
+          </tr>
+          <tr>
+            <td>⑩ 다시 풀기 시 초기화</td>
+            <td>예시 퀴즈로 확인했어요. 처음부터 다시 풀면 고른 답이 모두 지워져요.</td>
+            <td>다시 풀기 시 고른 답이 모두 지워지고 1번부터 시작</td>
+            <td>초기화 후 상태 확인</td>
+            <td><span class="badge badge-done">확인됨</span></td>
+          </tr>
+          <tr>
+            <td>⑪ 근거·연결 표 작성(문제 5+·개념 5+)</td>
+            <td>개념 5개마다 원문 구절을 붙이고 문제 5개와 이어요.</td>
+            <td>문제 5개 이상·개념 5개 이상의 근거·연결 표</td>
+            <td>표의 행 수와 개념 수 확인</td>
+            <td><span class="badge badge-done">확인됨</span></td>
+          </tr>
+          <tr>
+            <td>⑫ 핵심 개념 5개 1:1 연결</td>
+            <td>개념 5개와 문제 5개가 1:1로 이어져요.</td>
+            <td>핵심 개념 5개를 문제 5개 이상에 1:1 연결</td>
+            <td>1:1 연결 여부 확인</td>
+            <td><span class="badge badge-done">확인됨</span></td>
+          </tr>
+          <tr>
+            <td>⑬ 퀴즈 화면 정적 기계검사</td>
+            <td>12월 23일에 만든 퀴즈 화면은 누락·불일치 0이었어요.</td>
+            <td>퀴즈 화면 정적 기계검사 누락·불일치 0개</td>
+            <td>정적 기계검사 결과 확인</td>
+            <td><span class="badge badge-done">확인됨</span></td>
+          </tr>
+          <tr>
+            <td>⑭ 앱 정적 기계검사</td>
+            <td>서버는 테스트 44개를 통과했어요. 앱 화면을 기계검사한 기록은 없어요.</td>
+            <td>앱 정적 기계검사 누락·불일치 0개</td>
+            <td>앱 정적 기계검사 수행 후 결과 확인</td>
+            <td><span class="badge badge-todo">아직</span></td>
+          </tr>
+          <tr>
+            <td>⑮ 12세 이하 이해도 주관 평가</td>
+            <td><span class="badge badge-todo">아직</span></td>
+            <td>12세 이하 이해도에 대한 사람 주관 평가 결과</td>
+            <td>사람이 12세 이하 이해도를 평가·기록</td>
+            <td><span class="badge badge-todo">아직</span></td>
+          </tr>
+          <tr>
+            <td>⑯ 퀴즈 적절성 주관 평가</td>
+            <td><span class="badge badge-todo">아직</span></td>
+            <td>퀴즈 적절성에 대한 사람 주관 평가 결과</td>
+            <td>사람이 퀴즈 적절성을 평가·기록</td>
+            <td><span class="badge badge-todo">아직</span></td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+    <p class="note">실행 횟수는 2026-12-29 10:51까지의 기록이에요. 잘못된 키로 실패한 4번과 직접 멈춘 2번은 뺐어요.</p>
+  </section>
+
+  <section class="panel" id="roadmap" role="tabpanel" aria-labelledby="tab-roadmap" hidden>
+    <div class="panel-head">
+      <span class="num">✦ 3</span>
+      <h2>로드맵</h2>
+    </div>
+    <p class="lead">Day 2부터 Day 6까지의 목표와 확인할 것, 상태예요. 다섯 날 모두 완료예요.</p>
+    <div class="table-wrap">
+      <table>
+        <caption>로드맵 표</caption>
+        <thead>
+          <tr>
+            <th scope="col">목표</th>
+            <th scope="col">확인할 것</th>
+            <th scope="col">상태</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td>Day 2 · 주제와 에이전트 팀</td>
+            <td>주제 페이지(topic.html)와 계획표(agents-plan.md)를 확인하고, 담당자와 쓰는 날을 정리했어요.</td>
+            <td><span class="badge badge-done">완료</span></td>
+          </tr>
+          <tr>
+            <td>Day 3 · 검수 단위로 나눠 맡기기</td>
+            <td>개발·리뷰·평가 담당의 검수 단위와 문제-근거, 문제-개념 연결 표를 확인했어요.</td>
+            <td><span class="badge badge-done">완료</span></td>
+          </tr>
+          <tr>
+            <td>Day 4 · 채점하고 고치기</td>
+            <td>평가 담당의 맞음·불일치 표와 리뷰 담당의 반론·고칠 점을 확인하고, 고친 내용이 반영됐는지 봐요.</td>
+            <td><span class="badge badge-done">완료</span></td>
+          </tr>
+          <tr>
+            <td>Day 5 · GitHub에 올리고 발표 준비</td>
+            <td>저장소 반영 여부와 발표 자료·발표 흐름 준비를 확인해요.</td>
+            <td><span class="badge badge-done">완료</span></td>
+          </tr>
+          <tr>
+            <td>Day 6 · 발표</td>
+            <td>발표 진행과 질문 대응을 확인해요.</td>
+            <td><span class="badge badge-done">완료</span></td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <section class="panel" id="blockers" role="tabpanel" aria-labelledby="tab-blockers" hidden>
+    <div class="panel-head">
+      <span class="num">✦ 4</span>
+      <h2>막힌 것과 도움이 필요한 것</h2>
+    </div>
+    <p class="lead">이번 점검에서 확인한 막힌 것들이에요.</p>
+    <div class="table-wrap">
+      <table>
+        <caption>막힌 것과 도움이 필요한 것</caption>
+        <thead>
+          <tr>
+            <th scope="col">막힌 것</th>
+            <th scope="col">도움이 필요한 것</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td>검사를 AI만 해서 문제가 정말 맞고 쉬운지 확인하지 못했어요(지표 ⑦·⑮·⑯).</td>
+            <td>퀴즈를 직접 풀고 봐 줄 사람이 필요해요.</td>
+          </tr>
+          <tr>
+            <td>검사에서 지적된 이유 19건 중 12건이 원문 근거에서 벗어난 요약이에요.</td>
+            <td>없어요. 다음 일주일 동안 먼저 고칠 부분이에요.</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <section class="panel" id="links" role="tabpanel" aria-labelledby="tab-links" hidden>
+    <div class="panel-head">
+      <span class="num">✦ 5</span>
+      <h2>결과물 링크</h2>
+    </div>
+    <p class="lead">공개 주소에서 바로 열 수 있는 결과물이에요.</p>
+    <ul class="links">
+      <li><a href="../">퀴즈 앱</a><span class="note">PDF를 올리면 요약과 5문제가 나와요</span></li>
+      <li><a href="../deck.html">발표 자료</a><span class="note">5장</span></li>
+      <li><a href="../talk/intro.html">과제 소개</a><span class="note">발표 화면 1</span></li>
+      <li><a href="../talk/roadmap.html">로드맵</a><span class="note">발표 화면 2</span></li>
+      <li><a href="../eval/score.html">채점표</a><span class="note">발표 채점 기준 5개</span></li>
+      <li><a href="https://github.com/gitjoyoung/FDE-practice">GitHub 저장소</a><span class="note">코드와 README</span></li>
+    </ul>
+  </section>
+
+  <section class="panel" id="retro" role="tabpanel" aria-labelledby="tab-retro" hidden>
+    <div class="panel-head">
+      <span class="num">✦ 6</span>
+      <h2>일주일 회고</h2>
+    </div>
+    <dl class="retro">
+      <div>
+        <dt>처음 계획과 결과의 차이</dt>
+        <dd>PDF 한 쪽을 이미지로 읽어 문제를 만들 계획이었는데, 그 방식이 시간이 너무 오래 걸려서 문서 전체의 글자를 읽는 방식으로 바꿨다. 직접 만들면 60분쯤 걸리던 일이 37~41쪽 PDF 4번에서 32~44초에 끝났고, 23번 중 21번 퀴즈가 나왔다. 12세 이하도 이해할 만큼 쉬운지, 문제가 적절한지 사람이 평가하는 일은 하지 못했다.</dd>
+      </div>
+      <div>
+        <dt>남은 한계</dt>
+        <dd>검사도 AI가 해서, 사람이 풀어 보고 맞다고 확인한 문제 수가 없다. 한 번에 나온 퀴즈는 23번 중 14번(61%)이고, 스캔한 PDF와 그림 속 내용은 읽지 못한다. 실패 등 사람 피드백은 디비에 저장된다.</dd>
+      </div>
+      <div>
+        <dt>2주차에 가져갈 것</dt>
+        <dd>만들기 전에 시험할 PDF와 정답 기준부터 정하고, 결과를 사람이 직접 채점하기</dd>
+      </div>
+    </dl>
+  </section>
+</main>
+
+<footer>
+  12월 24일 현황판을 12월 29일 결과로 고쳤어요. 수치 출처: 채점표(eval/score.html)
+</footer>
+
+<script>
+  (function () {
+    var tabs = Array.prototype.slice.call(document.querySelectorAll('.tab'));
+    if (!tabs.length) return;
+
+    function select(tab) {
+      tabs.forEach(function (item) {
+        var isActive = item === tab;
+        item.setAttribute('aria-selected', isActive ? 'true' : 'false');
+        item.tabIndex = isActive ? 0 : -1;
+        var panel = document.getElementById(item.getAttribute('aria-controls'));
+        if (panel) panel.hidden = !isActive;
+      });
+    }
+
+    tabs.forEach(function (tab, index) {
+      tab.addEventListener('click', function () { select(tab); });
+      tab.addEventListener('keydown', function (event) {
+        var next;
+        if (event.key === 'ArrowRight' || event.key === 'ArrowDown') {
+          next = (index + 1) % tabs.length;
+        } else if (event.key === 'ArrowLeft' || event.key === 'ArrowUp') {
+          next = (index - 1 + tabs.length) % tabs.length;
+        } else if (event.key === 'Home') {
+          next = 0;
+        } else if (event.key === 'End') {
+          next = tabs.length - 1;
+        } else {
+          return;
+        }
+        event.preventDefault();
+        tabs[next].focus();
+        select(tabs[next]);
+      });
+    });
+
+    var fromHash = tabs.filter(function (tab) {
+      return '#' + tab.getAttribute('aria-controls') === location.hash;
+    })[0];
+    var initial = fromHash || tabs.filter(function (tab) {
+      return tab.getAttribute('aria-selected') === 'true';
+    })[0] || tabs[0];
+    select(initial);
+  })();
+</script>
+</body>
+</html>
