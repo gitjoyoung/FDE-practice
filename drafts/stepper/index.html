@@ -1,0 +1,43 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>스테퍼·맨 위 메뉴 시안</title>
+<style>
+  body { margin:0; padding:24px; background:#f2f4f6; color:#191f28; font-family: Pretendard,"Apple SD Gothic Neo","Noto Sans KR",system-ui,sans-serif; }
+  section { margin:0 0 40px; }
+  h2 { margin:0 0 4px; font-size:1.25rem; }
+  p { margin:0 0 12px; color:#4e5968; font-size:0.9375rem; }
+  .row { display:flex; gap:16px; flex-wrap:wrap; align-items:flex-start; }
+  figure { margin:0; }
+  figcaption { font-size:0.8125rem; color:#4e5968; margin-bottom:6px; }
+  iframe { display:block; border:0; border-radius:12px; background:#fff; box-shadow:0 1px 0 #e5e8eb; }
+</style>
+</head>
+<body>
+<div id="out"></div>
+<script>
+  const variants = [
+    ["now", "지금", "막대가 가늘고 숫자가 흐려서 어디까지 왔는지 한눈에 안 보여요."],
+    ["a", "A. 칸 격자", "네 칸을 하나의 틀로 묶고, 지금 칸을 검게 채워요. 지나온 칸은 파랗게 남아요."],
+    ["b", "B. 진행 막대", "굵은 막대 네 칸과 지금 단계 이름 한 줄만 보여요. 가장 단순해요."],
+    ["c", "C. 점과 선", "번호 원을 선으로 이어요. 지나온 원은 체크, 지금 원은 검게 빛나요."],
+  ];
+  const only = new URLSearchParams(location.search).get("only");
+  const out = document.getElementById("out");
+  for (const [v, name, note] of variants) {
+    if (only && only !== v) continue;
+    const sec = document.createElement("section");
+    sec.id = "v-" + v;
+    sec.innerHTML = `<h2>${name}</h2><p>${note}</p><div class="row"></div>`;
+    const row = sec.querySelector(".row");
+    for (const [s, label] of [[1, "1단계"], [3, "3단계"], [4, "4단계"]]) {
+      row.insertAdjacentHTML("beforeend", `<figure><figcaption>휴대폰 · ${label}</figcaption><iframe src="frame.html?v=${v}&s=${s}" width="360" height="230" title="${name} ${label}"></iframe></figure>`);
+    }
+    row.insertAdjacentHTML("beforeend", `<figure><figcaption>넓은 화면 · 3단계</figcaption><iframe src="frame.html?v=${v}&s=3" width="640" height="230" title="${name} 넓은 화면"></iframe></figure>`);
+    out.append(sec);
+  }
+</script>
+</body>
+</html>

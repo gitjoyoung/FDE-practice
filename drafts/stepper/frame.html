@@ -1,0 +1,145 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>스테퍼 시안 칸</title>
+<style>
+  :root {
+    --paper:#fff; --surface:#f2f4f6; --ink:#191f28; --muted:#4e5968; --line:#e5e8eb; --faint:#b0b8c1;
+    --accent:#3182f6; --accent-press:#2272eb; --accent-text:#1b64da; --accent-soft:#e8f3ff; --accent-soft-press:#c9e2ff;
+    --radius:16px; --mono: ui-monospace,"SF Mono","JetBrains Mono",Menlo,Consolas,monospace;
+  }
+  * { box-sizing: border-box; }
+  body { margin:0; background:var(--paper); color:var(--ink); font-family: Pretendard,"Apple SD Gothic Neo","Malgun Gothic","Noto Sans KR",system-ui,sans-serif; font-size:1.0625rem; line-height:1.5; word-break:keep-all; }
+  .stage { container-type: inline-size; position: relative; }
+  .page { max-width:640px; margin:0 auto; padding:24px 20px 24px; }
+  h1 { margin:0; font-size:1.625rem; font-weight:700; line-height:1.35; letter-spacing:-0.02em; }
+  ol { margin:0; padding:0; list-style:none; }
+  .sr-only { position:absolute; width:1px; height:1px; margin:-1px; overflow:hidden; clip-path:inset(50%); white-space:nowrap; }
+  .step-btn { font: inherit; }
+  .step-btn:focus-visible, .menu a:focus-visible, .dev-tab:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
+  .dev-tab { border:0; background:var(--ink); color:#fff; font:inherit; font-size:0.9375rem; cursor:pointer; }
+
+  /* ───────── 지금 ───────── */
+  .v-now .deck-link { display:inline-flex; align-items:center; min-height:44px; margin:-12px 0 8px -12px; padding:0 12px; border-radius:var(--radius); color:var(--accent-text); font-size:0.9375rem; font-weight:700; text-decoration:none; }
+  .v-now .deck-link + .deck-link { margin-left:0; }
+  .v-now .dev-tab { position:absolute; top:14px; right:16px; padding:8px 14px; border-radius:99px; }
+  .v-now .steps { display:grid; grid-template-columns:repeat(4,1fr); gap:6px; margin:0 0 28px; }
+  .v-now .step-btn { position:relative; display:flex; flex-direction:column; align-items:flex-start; gap:2px; width:100%; min-height:48px; padding:12px 2px 4px; border:0; background:none; color:var(--muted); text-align:left; cursor:pointer; }
+  .v-now .step-btn::before { content:""; position:absolute; inset:0 0 auto; height:3px; border-radius:2px; background:var(--line); }
+  .v-now .step-btn:disabled { cursor: default; }
+  .v-now .step-index { color:var(--faint); font-family:var(--mono); font-size:0.75rem; font-weight:600; letter-spacing:0.06em; }
+  .v-now .step-label { font-size:0.8125rem; font-weight:600; line-height:1.3; }
+  .v-now .is-done .step-btn::before, .v-now .is-now .step-btn::before { background:var(--accent); }
+  .v-now .is-done .step-btn, .v-now .is-done .step-index { color:var(--accent-text); }
+  .v-now .is-done .step-index::after { content:" ✓" / " 완료"; }
+  .v-now .is-now .step-btn { color:var(--ink); }
+  .v-now .is-now .step-index { color:var(--accent-text); }
+  .v-now .is-now .step-label { font-weight:700; }
+
+  /* 세 시안이 함께 쓰는 맨 위 줄: 바로 가기와 상태창을 한 줄에 둔다. */
+  .v-a .top, .v-b .top, .v-c .top { display:flex; align-items:center; gap:8px; margin:0 0 20px; }
+  .v-a .menu, .v-b .menu, .v-c .menu { display:flex; gap:8px; flex-wrap:wrap; margin-right:auto; }
+  .menu a { display:inline-flex; align-items:center; gap:6px; min-height:44px; text-decoration:none; font-size:0.9375rem; font-weight:700; color:var(--ink); }
+  .menu .arrow { font-size:0.8125rem; color:var(--muted); }
+  .v-a .dev-tab, .v-b .dev-tab, .v-c .dev-tab { flex:none; min-height:44px; padding:0 16px; border-radius:12px; font-weight:600; }
+
+  /* ───────── A. 칸 격자 ───────── */
+  .v-a .menu a { padding:0 14px; border:1px solid var(--line); border-radius:12px; }
+  .v-a .menu a:hover { border-color:var(--accent); color:var(--accent-text); }
+  .v-a .steps { display:grid; grid-template-columns:repeat(4,1fr); margin:0 0 28px; border:1px solid var(--line); border-radius:14px; overflow:hidden; }
+  .v-a .step + .step { border-left:1px solid var(--line); }
+  .v-a .step-btn { display:flex; flex-direction:column; align-items:center; justify-content:center; gap:2px; width:100%; min-height:68px; padding:10px 4px; border:0; background:var(--paper); color:var(--muted); cursor:pointer; text-align:center; }
+  .v-a .step-btn:disabled { cursor:default; }
+  .v-a .step-index { font-size:1.125rem; font-weight:800; line-height:1.2; font-variant-numeric:tabular-nums; }
+  .v-a .step-label { font-size:0.8125rem; font-weight:600; line-height:1.3; }
+  .v-a .is-done .step-btn { background:var(--accent-soft); color:var(--accent-text); }
+  .v-a .is-done .step-btn:not(:disabled):hover { background:var(--accent-soft-press); }
+  .v-a .is-done .step-index::after { content:" ✓" / " 완료"; font-size:0.875rem; }
+  .v-a .is-now .step-btn { background:var(--ink); color:#fff; }
+  .v-a .is-now .step-label { font-weight:700; }
+  .v-a .is-now + .step { border-left-color:var(--ink); }
+
+  /* ───────── B. 진행 막대와 현재 단계 이름 ───────── */
+  .v-b .menu a { padding:0 14px; border-radius:99px; background:var(--surface); }
+  .v-b .menu a:hover { background:var(--line); }
+  .v-b .dev-tab { border-radius:99px; }
+  .v-b .steps { position:relative; display:grid; grid-template-columns:repeat(4,1fr); gap:4px; margin:0 0 28px; padding-bottom:30px; }
+  .v-b .step-btn { display:block; width:100%; min-height:44px; padding:0; border:0; background:none; cursor:pointer; }
+  .v-b .step-btn:disabled { cursor:default; }
+  .v-b .step-btn::before { content:""; display:block; height:8px; margin-top:18px; border-radius:4px; background:var(--line); }
+  .v-b .is-done .step-btn::before { background:var(--accent); }
+  .v-b .is-now .step-btn::before { background:var(--ink); }
+  .v-b .is-done .step-btn:not(:disabled):hover::before { background:var(--accent-press); }
+  /* 지금 단계만 막대 아래 한 줄로 크게 보이고, 나머지 이름은 화면 읽기 프로그램에만 남는다. */
+  .v-b .step-index, .v-b .step-label { position:absolute; width:1px; height:1px; overflow:hidden; clip-path:inset(50%); white-space:nowrap; }
+  .v-b .is-now .step-index, .v-b .is-now .step-label { width:auto; height:auto; overflow:visible; clip-path:none; bottom:0; }
+  .v-b .is-now .step-index { left:0; color:var(--muted); font-size:0.9375rem; font-weight:600; font-variant-numeric:tabular-nums; }
+  .v-b .is-now .step-index::after { content:" / 4" / ""; }
+  .v-b .is-now .step-label { left:3.4em; color:var(--ink); font-size:0.9375rem; font-weight:700; }
+  .v-b .is-done .step-btn::after { content:"✓" / "완료"; position:absolute; margin-top:-26px; color:var(--accent-text); font-size:0.75rem; font-weight:700; }
+
+  /* ───────── C. 점과 선 ───────── */
+  .v-c .top { margin:-8px -20px 20px; padding:0 20px 4px; border-bottom:1px solid var(--line); }
+  .v-c .menu { gap:20px; }
+  .v-c .menu .arrow { color:var(--accent-text); }
+  .v-c .menu a:hover { color:var(--accent-text); }
+  .v-c .steps { display:grid; grid-template-columns:repeat(4,1fr); margin:0 0 28px; }
+  .v-c .step { position:relative; }
+  .v-c .step + .step::before { content:""; position:absolute; top:17px; right:calc(50% + 18px); left:calc(-50% + 18px); height:2px; background:var(--line); }
+  .v-c .is-done + .step::before { background:var(--accent); }
+  .v-c .step-btn { display:flex; flex-direction:column; align-items:center; gap:6px; width:100%; min-height:44px; padding:0 2px; border:0; background:none; color:var(--muted); cursor:pointer; text-align:center; }
+  .v-c .step-btn:disabled { cursor:default; }
+  .v-c .step-index { display:grid; place-items:center; width:36px; height:36px; border:2px solid var(--line); border-radius:50%; background:var(--paper); font-size:0.9375rem; font-weight:700; font-variant-numeric:tabular-nums; }
+  .v-c .step-label { font-size:0.8125rem; font-weight:600; line-height:1.3; }
+  .v-c .is-done .step-index { border-color:var(--accent); background:var(--accent); color:#fff; font-size:0; }
+  .v-c .is-done .step-index::after { content:"✓" / "완료"; font-size:1rem; }
+  .v-c .is-done .step-btn { color:var(--accent-text); }
+  .v-c .is-done .step-btn:not(:disabled):hover .step-index { box-shadow:0 0 0 4px var(--accent-soft); }
+  .v-c .is-now .step-index { border-color:var(--ink); background:var(--ink); color:#fff; box-shadow:0 0 0 5px var(--accent-soft); }
+  .v-c .is-now .step-btn { color:var(--ink); }
+  .v-c .is-now .step-label { font-weight:700; }
+</style>
+</head>
+<body>
+<div class="stage" id="stage">
+<div class="page">
+  <div class="top">
+    <nav class="menu" aria-label="바로 가기">
+      <a class="deck-link" href="#">발표 자료<span class="arrow" aria-hidden="true">↗</span><span class="sr-only"> (새 탭)</span></a>
+      <a class="deck-link" href="#">현황판<span class="arrow" aria-hidden="true">↗</span><span class="sr-only"> (새 탭)</span></a>
+    </nav>
+    <button class="dev-tab" type="button">상태창 <b>0</b></button>
+  </div>
+  <nav aria-label="진행 단계">
+    <ol class="steps" id="steps">
+      <li class="step" data-step="1"><button class="step-btn" type="button"><span class="step-index">01</span><span class="step-label">PDF 올리기</span></button></li>
+      <li class="step" data-step="2"><button class="step-btn" type="button"><span class="step-index">02</span><span class="step-label">만들기</span></button></li>
+      <li class="step" data-step="3"><button class="step-btn" type="button"><span class="step-index">03</span><span class="step-label">요약·퀴즈</span></button></li>
+      <li class="step" data-step="4"><button class="step-btn" type="button"><span class="step-index">04</span><span class="step-label">채점</span></button></li>
+    </ol>
+  </nav>
+  <h1 id="title"></h1>
+</div>
+</div>
+<script>
+  const q = new URLSearchParams(location.search);
+  const v = q.get("v") || "now";
+  const s = Number(q.get("s") || 1);
+  document.body.classList.add("v-" + v);
+  // 지금 화면은 상태창이 맨 위 줄 밖에 따로 붙어 있고 화살표가 없다.
+  if (v === "now") { document.querySelectorAll(".arrow").forEach((a) => a.remove()); document.getElementById("stage").append(document.querySelector(".dev-tab")); }
+  const titles = { 1: "강의 PDF로 복습 문제 5개를 만들어요", 2: "요약과 퀴즈를 만들고 있어요", 3: "요약을 먼저 읽어 보세요", 4: "5문제 중 4개 맞혔어요" };
+  document.getElementById("title").textContent = titles[s];
+  document.querySelectorAll(".step").forEach((li) => {
+    const n = Number(li.dataset.step);
+    const b = li.querySelector("button");
+    li.classList.toggle("is-now", n === s);
+    li.classList.toggle("is-done", n < s);
+    b.disabled = n === s || n > s || n === 2;
+    if (n === s) b.setAttribute("aria-current", "step");
+  });
+</script>
+</body>
+</html>
