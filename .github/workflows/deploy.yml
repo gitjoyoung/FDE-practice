@@ -37,6 +37,8 @@ jobs:
       - run: npm ci
       - name: 키 봉인 단위 테스트
         run: node test/keybox.test.mjs
+      - name: Claude·GPT 호출 단위 테스트
+        run: node test/providers.test.mjs
       - name: 로컬 Worker와 빈 D1 준비
         run: |
           printf "UPSTAGE_BASE=http://127.0.0.1:9999\nUPSTAGE_API_KEY=owner-key\nKEYBOX_PRIVATE_JWK='%s'\n" "$(node test/new-keypair.mjs)" > .dev.vars

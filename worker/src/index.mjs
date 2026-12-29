@@ -4,9 +4,9 @@
 // GET /api/quizzes (목록), GET /api/quizzes/<id>: 키 없이 조회. DELETE /api/quizzes/<id>: 만든 사람만
 // Cron(10분마다): 자가개선 한 걸음. 사용자 키가 아니라 운영자 키(secret UPSTAGE_API_KEY)만 쓴다.
 // 사용자의 키는 브라우저가 저장해 둔 봉인본(x-encrypted-key)으로만 받고, 서버에는 저장하지 않는다 (keybox.mjs).
-import { answerQuestion, createUpstage, QUESTION_SCHEMA, QuizError, schemaProblem, setUpstageBase, createQuiz } from "./pipeline.mjs";
+import { answerQuestion, createUpstage, QUESTION_SCHEMA, QuizError, schemaProblem, setChatBase, setUpstageBase, createQuiz } from "./pipeline.mjs";
 import { deleteQuiz, getQuiz, listQuizzes, saveQuiz } from "./quizzes.mjs";
-import { KeyBoxError, openKey, publicKeyInfo } from "./keybox.mjs";
+import { KeyBoxError, openChatKey, openKey, publicKeyInfo } from "./keybox.mjs";
 import { activePrompts, improveStep, loadRules, recordRun, saveSample, statusReport, withRules } from "./evolve.mjs";
 
 const MAX_PDF_BYTES = 50 * 1024 * 1024;
@@ -20,7 +20,7 @@ function withCors(request, response) {
   headers.append("Vary", "Origin");
   if (origin && ALLOWED.test(origin)) {
     headers.set("Access-Control-Allow-Origin", origin);
-    headers.set("Access-Control-Allow-Headers", "content-type, x-encrypted-key");
+    headers.set("Access-Control-Allow-Headers", "content-type, x-encrypted-key, x-chat-provider, x-chat-model, x-chat-key");
     headers.set("Access-Control-Allow-Methods", "GET, POST, DELETE, OPTIONS");
     headers.set("Access-Control-Max-Age", "86400");
   }
@@ -35,6 +35,7 @@ const fail = (status, code, message) => json(status, { type: "error", code, mess
 
 async function handleQuiz(request, env, ctx) {
   const apiKey = await openKey(request, env);
+  const chat = await openChatKey(request, env);
   if (request.headers.get("content-type") !== "application/pdf") return fail(415, "NOT_PDF", "PDF 파일만 올릴 수 있어요.");
   if (Number(request.headers.get("content-length") ?? 0) > MAX_PDF_BYTES) {
     return fail(413, "TOO_LARGE", "50MB보다 작은 PDF를 올려 주세요.");
@@ -85,7 +86,7 @@ async function handleQuiz(request, env, ctx) {
   const work = (async () => {
     let last = null;
     try {
-      const ai = createUpstage(apiKey, stop.signal, (call) => send({ type: "call", call }), env.REASONING_EFFORT);
+      const ai = createUpstage(apiKey, stop.signal, (call) => send({ type: "call", call }), env.REASONING_EFFORT, chat);
       const quiz = await createQuiz({ pdf, ai, report: observe, prompts: { summary: prompts.summary.body, quiz: prompts.quiz.body } });
       Object.assign(run, { status: "published", title: quiz.title, pages: quiz.pages, summaryAttempts: quiz.attempts.summary, quizAttempts: quiz.attempts.quiz });
       last = { type: "published", quiz };
@@ -99,7 +100,8 @@ async function handleQuiz(request, env, ctx) {
         : { type: "error", code: "UNKNOWN", message: "문제를 만들다가 멈췄어요. 다시 시도해 주세요." };
     }
     // 연결이 끊겨도 기록이 남도록 마지막 줄보다 먼저 적는다.
-    try {
+    // 자가개선은 Solar 지시문을 고치는 일이라, 다른 AI로 만든 실행은 기록하지 않는다.
+    if (!chat) try {
       await recordRun(env.DB, run, failures);
       if (sample.source && sample.summary) await saveSample(env.DB, sample.source, sample.summary);
     } catch (error) {
@@ -126,6 +128,7 @@ async function handleQuiz(request, env, ctx) {
 // 채점 화면의 질문에 답한다. 어떤 호출을 했는지도 함께 돌려준다.
 async function handleQuestion(request, env) {
   const apiKey = await openKey(request, env);
+  const chat = await openChatKey(request, env);
   const text = await request.text();
   if (text.length > MAX_QUESTION_BYTES) return fail(400, "BAD_QUESTION", "질문을 읽지 못했어요. 1,000자 안쪽으로 다시 적어 주세요.");
   let input = null;
@@ -138,7 +141,7 @@ async function handleQuestion(request, env) {
   }
   const calls = [];
   try {
-    const ai = createUpstage(apiKey, request.signal, (call) => calls.push(call), env.REASONING_EFFORT);
+    const ai = createUpstage(apiKey, request.signal, (call) => calls.push(call), env.REASONING_EFFORT, chat);
     return json(200, { ...(await answerQuestion(ai, input)), calls });
   } catch (error) {
     if (!(error instanceof QuizError)) console.error(error);
@@ -151,6 +154,7 @@ async function handleQuestion(request, env) {
 
 async function route(request, env, ctx) {
     setUpstageBase(env.UPSTAGE_BASE || "https://api.upstage.ai");
+    if (env.CHAT_BASE) setChatBase(env.CHAT_BASE); // 로컬 테스트에서만 가짜 Claude·GPT로 돌린다.
     const { pathname } = new URL(request.url);
     try {
       if (request.method === "POST" && pathname === "/api/quiz") return await handleQuiz(request, env, ctx);
