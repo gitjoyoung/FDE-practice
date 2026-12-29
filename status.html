@@ -154,15 +154,15 @@
 
   <div class="board">
     <ol class="tabs" role="tablist" aria-label="현황판 항목" aria-orientation="vertical">
-      <li><button class="tab" role="tab" id="tab-task" aria-controls="task" type="button"><span class="idx">01</span>과제 한 줄</button></li>
-      <li><button class="tab" role="tab" id="tab-goal" aria-controls="goal" type="button"><span class="idx">02</span>지금과 목표</button></li>
-      <li><button class="tab" role="tab" id="tab-roadmap" aria-controls="roadmap" type="button"><span class="idx">03</span>로드맵</button></li>
-      <li><button class="tab" role="tab" id="tab-blocked" aria-controls="blocked" type="button"><span class="idx">04</span>막힌 것과 도움</button></li>
-      <li><button class="tab" role="tab" id="tab-links" aria-controls="links" type="button"><span class="idx">05</span>결과물 링크</button></li>
+      <li><button class="tab" role="tab" id="tab-task" aria-controls="panel-task" type="button"><span class="idx">01</span>과제 한 줄</button></li>
+      <li><button class="tab" role="tab" id="tab-goal" aria-controls="panel-goal" type="button"><span class="idx">02</span>지금과 목표</button></li>
+      <li><button class="tab" role="tab" id="tab-roadmap" aria-controls="panel-roadmap" type="button"><span class="idx">03</span>로드맵</button></li>
+      <li><button class="tab" role="tab" id="tab-blocked" aria-controls="panel-blocked" type="button"><span class="idx">04</span>막힌 것과 도움</button></li>
+      <li><button class="tab" role="tab" id="tab-links" aria-controls="panel-links" type="button"><span class="idx">05</span>결과물 링크</button></li>
     </ol>
 
     <main>
-      <section class="panel" role="tabpanel" id="task" aria-labelledby="tab-task" tabindex="-1">
+      <section class="panel" role="tabpanel" id="panel-task" aria-labelledby="tab-task" tabindex="-1">
         <h2>과제 한 줄</h2>
         <div class="one">
           <strong>강의 PDF를 올리면 복습 문제 5개가 나와요</strong>
@@ -174,7 +174,7 @@
         </div>
       </section>
 
-      <section class="panel" role="tabpanel" id="goal" aria-labelledby="tab-goal" tabindex="-1" hidden>
+      <section class="panel" role="tabpanel" id="panel-goal" aria-labelledby="tab-goal" tabindex="-1" hidden>
         <h2>지금과 목표</h2>
         <div class="table-wrap">
           <table>
@@ -191,7 +191,7 @@
         <p class="note">발표 채점표의 수준은 동작 여부 중, 유의미 여부 중, PoC 증거 하, 사용자 경험 중, 서비스 디자인 하예요.</p>
       </section>
 
-      <section class="panel" role="tabpanel" id="roadmap" aria-labelledby="tab-roadmap" tabindex="-1" hidden>
+      <section class="panel" role="tabpanel" id="panel-roadmap" aria-labelledby="tab-roadmap" tabindex="-1" hidden>
         <h2>로드맵</h2>
         <div class="table-wrap">
           <table>
@@ -214,7 +214,7 @@
         </ol>
       </section>
 
-      <section class="panel" role="tabpanel" id="blocked" aria-labelledby="tab-blocked" tabindex="-1" hidden>
+      <section class="panel" role="tabpanel" id="panel-blocked" aria-labelledby="tab-blocked" tabindex="-1" hidden>
         <h2>막힌 것과 도움이 필요한 것</h2>
         <ol class="list">
           <li><span class="idx">01</span><div><b>요약이 원문 근거에서 벗어남</b><span>검사에서 지적된 이유 19건 중 12건이에요.</span></div></li>
@@ -225,7 +225,7 @@
         </ol>
       </section>
 
-      <section class="panel" role="tabpanel" id="links" aria-labelledby="tab-links" tabindex="-1" hidden>
+      <section class="panel" role="tabpanel" id="panel-links" aria-labelledby="tab-links" tabindex="-1" hidden>
         <h2>결과물 링크</h2>
         <ol class="list links">
           <li><span class="idx">01</span><div><a href="index.html">앱</a><span>PDF를 올리고 퀴즈를 풀어요</span></div></li>
@@ -251,7 +251,7 @@
       document.getElementById(t.getAttribute("aria-controls")).hidden = !on;
     }
     if (focus) tab.focus();
-    history.replaceState(null, "", `#${tab.getAttribute("aria-controls")}`);
+    history.replaceState(null, "", `#${tab.id.slice(4)}`);
   }
 
   tabs.forEach((tab, i) => {
@@ -264,7 +264,8 @@
     });
   });
 
-  const start = tabs.find((t) => `#${t.getAttribute("aria-controls")}` === location.hash) ?? tabs[0];
+  // 패널 id와 주소의 #이 달라서, 주소로 열어도 페이지가 패널 위치로 내려가지 않는다.
+  const start = tabs.find((t) => `#${t.id.slice(4)}` === location.hash) ?? tabs[0];
   select(start);
 </script>
 </body>
