@@ -1,4 +1,4 @@
-// 전체 흐름 테스트. 암호화는 index.html에 실제로 들어간 keyHeaders 코드를 꺼내 쓴다.
+// 전체 흐름 테스트. 봉인은 index.html에 실제로 들어간 sealKey 코드를 꺼내 쓴다.
 // 사용: node test/flow.mjs <worker주소>   (README의 "로컬 테스트" 참고)
 import { readFile } from "node:fs/promises";
 import { Script } from "node:vm";
@@ -8,15 +8,16 @@ const BASE = process.argv[2] || "http://127.0.0.1:8787";
 const KEY = "up_test_key_1234567890";
 const html = await readFile(new URL("../../index.html", import.meta.url), "utf8");
 const pick = (from, to) => { const i = html.indexOf(from); return html.slice(i, html.indexOf(to, i)); };
-const front = pick("  function base64Encode(", "  function base64Decode(") + pick("  const toB64u =", "  // ── API 키 상태 확인");
-const sent = [];
-const load = (hostname, fetchImpl) => new Function("fetch", "location", `${front}\nreturn keyHeaders;`)(fetchImpl, { hostname });
-const keyHeaders = load("example.com", (url, init) => fetch(BASE + new URL(url, BASE).pathname, init));
+const front = pick("  function base64Encode(", "  function keyHeaders(");
+const load = (fetchImpl) => new Function("fetch", `${front}\nreturn sealKey;`)(fetchImpl);
+const sealKey = load((url, init) => fetch(BASE + new URL(url, BASE).pathname, init));
+// 화면처럼 키마다 한 번만 봉인해 두고 그 봉인본을 계속 보낸다.
+const boxes = new Map();
+const boxFor = async (key) => { if (!boxes.has(key)) boxes.set(key, await sealKey(key)); return boxes.get(key); };
+const keyHeaders = async (key) => ({ "X-Encrypted-Key": await boxFor(key) });
 
 async function post(path, { headers = {}, body, key = KEY } = {}) {
-  const sealed = await keyHeaders(path, key);
-  sent.push(sealed["X-Encrypted-Key"]);
-  return fetch(BASE + path, { method: "POST", headers: { ...sealed, ...headers }, body });
+  return fetch(BASE + path, { method: "POST", headers: { ...await keyHeaders(key), ...headers }, body });
 }
 const pdf = "%PDF-1.4\n% fake pdf";
 async function quiz() {
@@ -39,21 +40,17 @@ const ok = (name) => console.log(`통과  ${name}`);
 // 1. 화면과 암호화
 for (const [, js] of html.matchAll(/<script>([\s\S]*?)<\/script>/g)) new Script(js); ok("화면 스크립트에 문법 오류가 없다");
 assert.equal((await fetch(`${BASE}/`)).headers.get("content-type").startsWith("text/html"), true); ok("화면이 같은 주소에서 나온다");
-const one = (await keyHeaders("/api/ask", KEY))["X-Encrypted-Key"];
-const two = (await keyHeaders("/api/ask", KEY))["X-Encrypted-Key"];
-assert.notEqual(one, two); assert.ok(!one.includes(KEY) && !atob(one.split(".")[4].replace(/-/g, "+").replace(/_/g, "/")).includes(KEY)); ok("같은 키도 매번 다른 암호문이고 평문이 없다");
+const box = await boxFor(KEY);
+assert.notEqual(box, await sealKey(KEY)); assert.ok(!box.includes(KEY)); ok("같은 키도 봉인할 때마다 다르고 평문이 없다");
 const code = async (headers, path = "/api/ask") => (await (await fetch(BASE + path, { method: "POST", headers })).json()).code;
 assert.equal(await code({ "x-api-key": KEY }), "NO_KEY"); ok("평문 키 헤더는 받지 않는다");
-assert.equal(await code({ "x-encrypted-key": one }, "/api/quiz"), "BAD_KEY_BOX"); ok("다른 주소용 암호문은 거절한다");
-const parts = one.split("."); parts[4] = (parts[4][0] === "A" ? "B" : "A") + parts[4].slice(1);
-assert.equal(await code({ "x-encrypted-key": parts.join(".") }), "BAD_KEY_BOX"); ok("바꿔치기한 암호문은 거절한다");
+const parts = box.split("."); parts[4] = (parts[4][0] === "A" ? "B" : "A") + parts[4].slice(1);
+assert.equal(await code({ "x-encrypted-key": parts.join(".") }), "BAD_KEY_BOX"); ok("바꿔치기한 봉인본은 거절한다");
 assert.equal(await code({ "x-encrypted-key": "garbage" }), "BAD_KEY_BOX"); ok("엉터리 값은 거절한다");
-assert.equal(await code({ "x-encrypted-key": ["v1", "oldkid", ...one.split(".").slice(2)].join(".") }), "KEY_ROTATED"); ok("예전 공개키면 새로고침을 안내한다");
-const oldHeaders = load("example.com", async (p, i) => { const r = await (await fetch(BASE + new URL(p, BASE).pathname, i)).json(); return Response.json({ ...r, now: r.now - 6 * 60_000 }); });
-assert.equal(await code({ "x-encrypted-key": (await oldHeaders("/api/ask", KEY))["X-Encrypted-Key"] }), "KEY_EXPIRED"); ok("5분 지난 암호문은 거절한다");
-const missing = async () => new Response("", { status: 404 });
-await assert.rejects(load("example.com", missing)("/api/quiz", KEY)); ok("공개키가 없는 외부 주소로는 평문을 보내지 않는다");
-assert.deepEqual(await load("localhost", missing)("/api/quiz", KEY), { "X-API-Key": KEY }); ok("이 컴퓨터의 server.mjs는 예전처럼 쓸 수 있다");
+assert.equal(await code({ "x-encrypted-key": ["v2", "oldkid", ...box.split(".").slice(2)].join(".") }), "KEY_ROTATED"); ok("예전 공개키면 다시 입력하라고 안내한다");
+const shifted = (ms) => load(async (p, i) => { const r = await (await fetch(BASE + new URL(p, BASE).pathname, i)).json(); return Response.json({ ...r, now: r.now + ms }); });
+assert.equal(await code({ "x-encrypted-key": await shifted(-31 * 24 * 60 * 60_000)(KEY) }), "KEY_EXPIRED"); ok("30일 지난 봉인본은 거절한다");
+await assert.rejects(load(async () => new Response("", { status: 404 }))(KEY)); ok("공개키가 없으면 봉인하지 않는다");
 
 // 2. 생성과 개선
 assert.equal((await quiz()).code, "QUIZ_REJECTED"); assert.equal((await quiz()).code, "QUIZ_REJECTED"); ok("시드 지시문은 가짜 서버에서 떨어진다");
@@ -70,7 +67,7 @@ assert.equal(await improve(), null); ok("실패가 없으면 개선하지 않는
 
 // 3. 만든 퀴즈 다시 가져오기
 const call = async (path, { method = "GET", key = KEY } = {}) => {
-  const res = await fetch(BASE + path, { method, headers: await keyHeaders(path, key) });
+  const res = await fetch(BASE + path, { method, headers: await keyHeaders(key) });
   return { status: res.status, ...(await res.json()) };
 };
 const made = await quiz();

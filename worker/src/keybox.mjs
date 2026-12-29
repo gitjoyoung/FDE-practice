@@ -1,9 +1,13 @@
-// 사용자의 Upstage 키를 암호문으로만 받는다.
-// 브라우저가 일회용 ECDH(P-256) 키를 만들고, Worker 공개키와 합의한 비밀로 AES-GCM 암호화를 한다.
-// 헤더: x-encrypted-key: v1.<kid>.<일회용 공개키>.<iv>.<암호문>   (각 칸은 base64url)
-// 암호문은 주소(pathname)에 묶이고 5분이 지나면 쓸 수 없다. 5분 안의 재전송까지 막지는 않는다.
+// 사용자의 Upstage 키를 봉인본으로만 받는다.
+// 브라우저는 키를 입력받는 순간 한 번만 봉인하고, 그 봉인본만 localStorage에 둔다. 브라우저에는 푸는 열쇠가 없다.
+// 봉인: 일회용 ECDH(P-256) 키와 Worker 공개키로 합의한 비밀 → HKDF → AES-GCM.
+// 헤더: x-encrypted-key: v2.<kid>.<일회용 공개키>.<iv>.<암호문>   (각 칸은 base64url)
+// 봉인본 안에는 키와 발급 시각(iat, 서버가 /api/pubkey로 알려 준 시각)이 들어 있고, SEALED_KEY_MAX_AGE_MS가 지나면 거절한다.
+// 한계: 봉인본은 주소나 요청 시각에 묶이지 않는다. 봉인본을 훔친 사람은 만료 전까지 그대로 요청에 쓸 수 있다(키 자체는 못 본다).
 // 푼 키는 요청을 처리하는 동안 메모리에만 있다. 저장하거나 로그에 남기지 않는다.
-const MAX_AGE_MS = 5 * 60_000;
+export const SEALED_KEY_MAX_AGE_MS = 30 * 24 * 60 * 60_000; // 30일
+const CLOCK_SKEW_MS = 5 * 60_000;
+const INFO = "solar-quiz-key-v2";
 const utf8 = new TextEncoder();
 
 const toB64u = (bytes) => btoa(String.fromCharCode(...bytes)).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
@@ -31,7 +35,7 @@ async function loadKeys(env) {
 
 export async function publicKeyInfo(env) {
   const { kid, publicKey } = await loadKeys(env);
-  return { v: 1, kid, publicKey, now: Date.now() };
+  return { v: 2, kid, publicKey, now: Date.now() };
 }
 
 export async function openKey(request, env) {
@@ -39,29 +43,30 @@ export async function openKey(request, env) {
   if (!sealed) throw new KeyBoxError("NO_KEY", "API 키가 전달되지 않았어요. 업로드 화면에서 키를 저장해 주세요.");
   const keys = await loadKeys(env);
   const [version, kid, epk, iv, ciphertext, ...extra] = sealed.split(".");
-  if (version === "v1" && kid !== keys.kid) {
-    throw new KeyBoxError("KEY_ROTATED", "보안 키가 바뀌었어요. 화면을 새로고침한 뒤 다시 시도해 주세요.");
+  if (version === "v2" && kid !== keys.kid) {
+    throw new KeyBoxError("KEY_ROTATED", "보안 키가 바뀌었어요. API 키를 다시 입력해 저장해 주세요.");
   }
   let payload;
   try {
-    if (version !== "v1" || extra.length) throw new Error("형식");
+    if (version !== "v2" || extra.length) throw new Error("형식");
     const peer = await crypto.subtle.importKey("raw", fromB64u(epk), { name: "ECDH", namedCurve: "P-256" }, false, []);
     const shared = await crypto.subtle.deriveBits({ name: "ECDH", public: peer }, keys.privateKey, 256);
     const material = await crypto.subtle.importKey("raw", shared, "HKDF", false, ["deriveKey"]);
     const aes = await crypto.subtle.deriveKey(
-      { name: "HKDF", hash: "SHA-256", salt: fromB64u(epk), info: utf8.encode("solar-quiz-key-v1") },
+      { name: "HKDF", hash: "SHA-256", salt: fromB64u(epk), info: utf8.encode(INFO) },
       material, { name: "AES-GCM", length: 256 }, false, ["decrypt"]
     );
     const plain = await crypto.subtle.decrypt(
-      { name: "AES-GCM", iv: fromB64u(iv), additionalData: utf8.encode(`${kid}|${new URL(request.url).pathname}`) },
+      { name: "AES-GCM", iv: fromB64u(iv), additionalData: utf8.encode(`${INFO}|${kid}`) },
       aes, fromB64u(ciphertext)
     );
     payload = JSON.parse(new TextDecoder().decode(plain));
   } catch {
-    throw new KeyBoxError("BAD_KEY_BOX", "암호화된 키를 풀지 못했어요. 화면을 새로고침한 뒤 다시 시도해 주세요.");
+    throw new KeyBoxError("BAD_KEY_BOX", "저장된 키를 풀지 못했어요. API 키를 다시 입력해 저장해 주세요.");
   }
-  if (typeof payload.ts !== "number" || Math.abs(Date.now() - payload.ts) > MAX_AGE_MS) {
-    throw new KeyBoxError("KEY_EXPIRED", "요청이 너무 오래됐어요. 다시 시도해 주세요.");
+  const age = Date.now() - payload.iat;
+  if (typeof payload.iat !== "number" || age < -CLOCK_SKEW_MS || age > SEALED_KEY_MAX_AGE_MS) {
+    throw new KeyBoxError("KEY_EXPIRED", "저장한 지 오래된 키예요. API 키를 다시 입력해 저장해 주세요.");
   }
   // 헤더에 넣을 수 없는 글자(줄바꿈, 한글 등)는 여기서 거른다.
   const key = typeof payload.key === "string" ? payload.key.trim() : "";
