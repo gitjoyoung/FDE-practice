@@ -1,0 +1,10 @@
+<!DOCTYPE html>
+<html lang="ko"><head><meta charset="utf-8"><title>반영본 확인</title>
+<style>body{margin:0;padding:16px;background:#f2f4f6;font-family:system-ui,sans-serif}.row{display:flex;gap:16px;align-items:flex-start}iframe{border:0;background:#fff;border-radius:12px}p{margin:0 0 6px;font-size:13px;color:#4e5968}</style></head>
+<body><div class="row" id="row"></div>
+<script>
+  const q = new URLSearchParams(location.search);
+  const sha = q.get("sha"); const w = (q.get("w") || "360").split(",");
+  const row = document.getElementById("row");
+  for (const width of w) row.insertAdjacentHTML("beforeend", `<div><p>${width}px</p><iframe src="/gitjoyoung/FDE-practice/${sha}/index.html" width="${width}" height="${q.get("h") || 800}" title="반영본 ${width}px"></iframe></div>`);
+</script></body></html>
