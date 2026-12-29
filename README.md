@@ -82,9 +82,7 @@ PDF 업로드 → 파싱 → 요약 → 요약 검수 → 퀴즈 생성 → 퀴�
 ├── talk/                      # 과제 소개와 로드맵 한 화면씩, 발표 대본
 ├── topic.html                 # 주제 페이지
 ├── eval/score.html            # 발표 채점표
-├── solar-agents-plan.md       # 에이전트 설계 초안
-├── solar-agents-plan-v2.md    # 에이전트 설계 v2
-├── test-*                     # 퀴즈 시험 결과
+├── solar-agents-plan-v2.md    # 에이전트 설계
 └── AGENTS.md                  # 에이전트 작업 규칙
 ```
 
