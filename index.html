@@ -42,21 +42,45 @@
   /* 옆 메뉴가 열리면 이 칸이 좁아지고, 안쪽 배치는 창이 아니라 이 칸의 폭을 따른다. */
   .stage { container-type: inline-size; }
 
-  /* 왼쪽 위 발표 자료 링크. 누르는 영역은 44px, 글자는 본문 왼쪽 선에 맞춘다. */
-  .deck-link {
+  /* ── 맨 위 줄: 발표 자료·현황판·상태창 ── */
+  /* 본문을 돕는 부가 메뉴라 작은 회색 글씨 한 줄로 오른쪽 위에 모은다. 휴대폰과 데스크톱이 같다. 누르는 영역은 44px. */
+  .top {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: flex-end;
+    align-items: center;
+    margin: -14px -8px 10px 0;
+  }
+  .top a, .top .dev-tab {
     display: inline-flex;
     align-items: center;
+    gap: 4px;
     min-height: 44px;
-    margin: -12px 0 8px -12px;
-    padding: 0 12px;
-    border-radius: var(--radius);
-    color: var(--accent-text);
-    font-size: 0.9375rem;
-    font-weight: 700;
+    padding: 0 8px;
+    border: 0;
+    border-radius: 10px;
+    background: none;
+    color: var(--muted);
+    font: inherit;
+    font-size: 0.875rem;
+    font-weight: 500;
     text-decoration: none;
+    cursor: pointer;
   }
-  .deck-link:hover { background: var(--accent-soft); }
-  .deck-link + .deck-link { margin-left: 0; }
+  .top a:hover, .top .dev-tab:hover { background: var(--surface); color: var(--ink); }
+  .top .arrow { font-size: 0.75rem; }
+  .top .sep { width: 1px; height: 12px; background: var(--line); }
+  .top .dev-tab b {
+    display: inline-grid;
+    place-items: center;
+    min-width: 20px;
+    height: 20px;
+    padding: 0 6px;
+    border-radius: 10px;
+    background: var(--surface);
+    font-size: 0.75rem;
+    font-weight: 700;
+  }
 
   .page {
     max-width: 640px;
@@ -90,57 +114,73 @@
   }
 
   /* ── 단계 표시 ── */
-  /* 네 칸짜리 격자. 칸 위의 막대가 진행을, 번호와 이름이 위치를 보여 준다. 지나온 칸만 누를 수 있다. */
+  /* 번호 원을 선으로 잇는다. 지금 단계는 진한 파랑으로 채우고, 지나온 단계는 연한 파랑 원에 체크를 둔다. 지나온 칸만 누를 수 있다. */
   .steps {
     display: grid;
     grid-template-columns: repeat(4, 1fr);
-    gap: 6px;
     margin: 0 0 28px;
     padding: 0;
     list-style: none;
   }
+  .step { position: relative; }
+  .step + .step::before {
+    content: "";
+    position: absolute;
+    top: 17px;
+    right: calc(50% + 18px);
+    left: calc(-50% + 18px);
+    height: 2px;
+    background: var(--line);
+  }
+  .is-done + .step::before { background: var(--accent-soft-press); }
   .step-btn {
-    position: relative;
     display: flex;
     flex-direction: column;
-    align-items: flex-start;
-    gap: 2px;
+    align-items: center;
+    gap: 6px;
     width: 100%;
-    min-height: 48px;
-    padding: 12px 2px 4px;
+    min-height: 44px;
+    padding: 0 2px;
     border: 0;
-    border-radius: 0;
+    border-radius: 12px;
     background: none;
     color: var(--muted);
     font: inherit;
-    text-align: left;
+    text-align: center;
     cursor: pointer;
-  }
-  .step-btn::before {
-    content: "";
-    position: absolute;
-    inset: 0 0 auto;
-    height: 3px;
-    border-radius: 2px;
-    background: var(--line);
-    transition: background 200ms ease-out;
   }
   .step-btn:disabled { cursor: default; }
   .step-index {
-    color: var(--faint);
-    font-family: var(--mono);
-    font-size: 0.75rem;
-    font-weight: 600;
-    letter-spacing: 0.06em;
+    display: grid;
+    place-items: center;
+    width: 36px;
+    height: 36px;
+    border: 2px solid var(--line);
+    border-radius: 50%;
+    background: var(--paper);
+    font-size: 0.9375rem;
+    font-weight: 700;
+    font-variant-numeric: tabular-nums;
+    transition: background 200ms ease-out, border-color 200ms ease-out;
   }
   .step-label { font-size: 0.8125rem; font-weight: 600; line-height: 1.3; }
-  .is-done .step-btn::before, .is-now .step-btn::before { background: var(--accent); }
   .is-done .step-btn { color: var(--accent-text); }
-  .is-done .step-index { color: var(--accent-text); }
-  .is-done .step-index::after { content: " ✓" / " 완료"; }
+  .is-done .step-index {
+    border-color: var(--accent-soft-press);
+    background: var(--accent-soft);
+    color: var(--accent-text);
+    font-size: 0;
+  }
+  .is-done .step-index::after { content: "✓" / "완료"; font-size: 1rem; }
+  .is-done .step-btn:not(:disabled):hover .step-index { border-color: var(--accent); }
   .is-done .step-btn:not(:disabled):hover .step-label { text-decoration: underline; text-underline-offset: 3px; }
-  .is-now .step-btn { color: var(--ink); }
-  .is-now .step-index { color: var(--accent-text); }
+  .is-now .step-btn { color: var(--accent-text); }
+  .is-now .step-index {
+    border-color: var(--accent-text);
+    background: var(--accent-text);
+    color: #ffffff;
+    box-shadow: 0 0 0 5px var(--accent-soft);
+  }
   .is-now .step-label { font-weight: 700; }
 
   /* ── 키 상태 표시 ── */
@@ -285,6 +325,13 @@
     text-align: center;
   }
   .cta .btn-text { margin-top: 4px; }
+  /* 첫 화면: 예시 퀴즈는 PDF 고르는 칸 바로 아래 다른 길로, API 키는 만들기 버튼 아래 이유와 함께 둔다. */
+  .alt { margin-top: 4px; color: var(--muted); font-size: 0.9375rem; text-align: center; }
+  .alt .btn-text { padding: 8px 6px; color: var(--accent-text); font-weight: 700; }
+  .alt .btn-text:hover { background: var(--accent-soft); }
+  .need { margin-top: 6px; color: var(--muted); font-size: 0.875rem; }
+  .need .btn-text { padding: 8px 6px; color: var(--accent-text); font-size: 0.875rem; font-weight: 700; }
+  .need .btn-text:hover { background: var(--accent-soft); }
 
   /* ── 1. PDF 올리기 ── */
   .drop {
@@ -595,32 +642,7 @@
   .reply:not(:empty) { padding: 16px 20px; border-radius: var(--radius); background: var(--surface); }
 
   /* ── AI 호출 기록(옆 메뉴) ── */
-  .dev-tab {
-    position: fixed;
-    top: 40%;
-    right: 0;
-    z-index: 5;
-    padding: 18px 7px;
-    border: 0;
-    border-radius: 10px 0 0 10px;
-    background: var(--ink);
-    color: #ffffff;
-    font: inherit;
-    font-size: 0.9375rem;
-    writing-mode: vertical-rl;
-    cursor: pointer;
-  }
-  /* 좁은 화면에서는 옆에 붙은 탭이 본문을 가리므로 맨 위 오른쪽에 둔다. */
   @media (max-width: 699px) {
-    .dev-tab {
-      position: absolute;
-      top: 14px;
-      right: 16px;
-      padding: 8px 14px;
-      border-radius: 99px;
-      font-size: 0.875rem;
-      writing-mode: horizontal-tb;
-    }
     h1 { font-size: 1.5rem; }
   }
   .dev {
@@ -718,12 +740,17 @@
 <body>
 <div class="stage">
 <div class="page">
-  <a class="deck-link" href="deck.html" target="_blank" rel="noopener">발표 자료<span class="sr-only"> (새 탭)</span></a>
-  <a class="deck-link" href="board/" target="_blank" rel="noopener">현황판<span class="sr-only"> (새 탭)</span></a>
+  <div class="top">
+    <a href="deck.html" target="_blank" rel="noopener">발표 자료<span class="arrow" aria-hidden="true">↗</span><span class="sr-only"> (새 탭)</span></a>
+    <span class="sep" aria-hidden="true"></span>
+    <a href="board/" target="_blank" rel="noopener">현황판<span class="arrow" aria-hidden="true">↗</span><span class="sr-only"> (새 탭)</span></a>
+    <span class="sep" aria-hidden="true"></span>
+    <button class="dev-tab" id="devOpen" type="button" aria-expanded="false" aria-controls="dev">상태창 <b class="num" id="devCount">0</b></button>
+  </div>
   <nav aria-label="진행 단계">
     <ol class="steps" id="steps">
       <li class="step" data-step="1"><button class="step-btn" type="button"><span class="step-index">01</span><span class="step-label">PDF 올리기</span></button></li>
-      <li class="step" data-step="2"><button class="step-btn" type="button"><span class="step-index">02</span><span class="step-label">만들기</span></button></li>
+      <li class="step" data-step="2"><button class="step-btn" type="button"><span class="step-index">02</span><span class="step-label">문제 만들기</span></button></li>
       <li class="step" data-step="3"><button class="step-btn" type="button"><span class="step-index">03</span><span class="step-label">요약·퀴즈</span></button></li>
       <li class="step" data-step="4"><button class="step-btn" type="button"><span class="step-index">04</span><span class="step-label">채점</span></button></li>
     </ol>
@@ -734,19 +761,17 @@
       <h1 tabindex="-1">강의 PDF로 복습 문제 5개를 만들어요</h1>
 
       <label class="drop" id="drop">
-        <strong id="fileName">PDF 고르기</strong>
-        <span id="fileInfo">끌어다 놓아도 돼요 · 50MB, 100쪽까지</span>
+        <strong id="fileName">강의 PDF 올리기</strong>
+        <span id="fileInfo">누르거나 여기로 끌어다 놓으세요<br>50MB, 100쪽까지</span>
         <input id="pdfInput" class="sr-only" type="file" accept="application/pdf,.pdf">
         <iframe class="pdf-preview" id="preview" title="올린 PDF 미리 보기" hidden></iframe>
       </label>
       <p class="notice" id="fileError" role="alert"></p>
+      <p class="alt">PDF가 없다면 <button class="btn-text" id="openSample" type="button">예시 퀴즈 보기</button></p>
 
       <div class="cta" id="startBox">
         <button class="btn" id="start" type="button" disabled>퀴즈 만들기</button>
-        <button class="btn-text" id="openKeyDlg" type="button">API 키 등록</button>
-      </div>
-      <div class="more">
-        <button class="btn-text" id="openSample" type="button">예시 퀴즈 보기</button>
+        <p class="need"><span id="keyNeed">API 키가 있어야 만들 수 있어요</span> <button class="btn-text" id="openKeyDlg" type="button">API 키 등록</button></p>
       </div>
     </section>
 
@@ -821,7 +846,7 @@
       </div>
       <div class="more">
         <button class="btn-text" id="retryAll" type="button">처음부터 다시 풀기</button>
-        <button class="btn-text" id="save" type="button">JSON으로 저장</button>
+        <button class="btn-text" id="save" type="button">퀴즈 파일로 저장</button>
         <button class="btn-text" id="another" type="button">다른 PDF 올리기</button>
       </div>
     </section>
@@ -835,7 +860,6 @@
 </div>
 </div>
 
-<button class="dev-tab" id="devOpen" type="button" aria-expanded="false" aria-controls="dev">상태창 <b class="num" id="devCount">0</b></button>
 <aside class="dev" id="dev" aria-label="상태창" hidden>
   <div class="dev-head">
     <h2>상태창</h2>
@@ -848,7 +872,7 @@
       <button class="key-register-btn" id="saveKeyBtn" type="button">등록</button>
     </div>
     <div id="keyStatus"></div>
-    <p class="lead key-notice">서버만 풀 수 있게 잠가 이 브라우저에 둬요. 공유 컴퓨터에서는 등록하지 마세요.</p>
+    <p class="lead key-notice">키는 서버만 열 수 있게 잠가서 이 브라우저에 저장해요. 여러 사람이 함께 쓰는 컴퓨터에서는 등록하지 마세요.</p>
   </div>
   <div class="dev-scope">
     <label><input class="sr-only" type="radio" name="scope" value="here" checked><span>이 화면</span></label>
@@ -922,7 +946,7 @@
 
   async function sealKey(plainKey) {
     const res = await fetch("https://solar-quiz-worker.githuborigin.workers.dev/api/pubkey", { cache: "no-store" });
-    if (!res.ok) throw new Error("공개키를 받지 못함");
+    if (!res.ok) throw new Error("서버에서 공개키를 받지 못했어요");
     const { kid, publicKey, now } = await res.json();
 
     const utf8 = new TextEncoder();
@@ -947,7 +971,7 @@
 
   function keyHeaders() {
     const box = localStorage.getItem(KEY_BOX);
-    if (!box) throw new Error("저장된 키가 없음");
+    if (!box) throw new Error("저장된 키가 없어요");
     return { "X-Encrypted-Key": box };
   }
 
@@ -1077,7 +1101,7 @@
           }).flatMap(([k, v]) => [el("dt", { textContent: k }), el("dd", { textContent: v })])),
           ...(system ? [part("시스템 메시지 (system) · 역할과 규칙", system, true)] : []),
           ...(user ? [part(`유저 메시지 (user) · 넘긴 자료${mark("user")}`, user)] : []),
-          ...(format ? [part("반환값 강제 (response_format) · 이 틀대로만 답하게 해요", JSON.stringify(format, null, 2), true)] : []),
+          ...(format ? [part("응답 형식 (response_format) · 이 틀대로만 답하게 해요", JSON.stringify(format, null, 2), true)] : []),
           part(`실제로 보낸 요청 전체 (JSON)${mark("user")}`, JSON.stringify(request.body, null, 2)),
           part(`받은 답 (response)${mark("response")}`, "기다리고 있어요")
         )
@@ -1098,8 +1122,8 @@
       last.firstChild.textContent = "받은 답의 모양 (response JSON)";
     }
     if (tokens) {
-      row.querySelector("dl").append(el("dt", { textContent: "tokens" }),
-        el("dd", { textContent: `보냄 ${tokens.input.toLocaleString()} · 받음 ${tokens.output.toLocaleString()}` }));
+      row.querySelector("dl").append(el("dt", { textContent: "토큰" }),
+        el("dd", { textContent: `보낸 ${tokens.input.toLocaleString()} · 받은 ${tokens.output.toLocaleString()}` }));
     }
     drawDev();
   }
@@ -1144,6 +1168,7 @@
     $("start").disabled = !ready;
     $("start").title = ready ? "" : "PDF와 API 키를 모두 준비해 주세요.";
     $("openKeyDlg").textContent = state.apiKeySaved ? "API 키 바꾸기" : "API 키 등록";
+    $("keyNeed").hidden = state.apiKeySaved;
   }
 
   function chooseFile(file) {
@@ -1163,7 +1188,7 @@
 
     state.file = file;
     $("fileName").textContent = file.name;
-    $("fileInfo").textContent = `${formatSize(file.size)} · 눌러서 바꾸기`;
+    $("fileInfo").textContent = `${formatSize(file.size)} · 누르면 다른 파일로 바꿔요`;
     $("drop").classList.add("has-file");
     if (previewUrl) URL.revokeObjectURL(previewUrl);
     previewUrl = URL.createObjectURL(file);
@@ -1193,7 +1218,7 @@
 
   // PDF에서 읽은 글을 보여 주는 상자. 만드는 중에는 펼쳐 두고, 요약 화면에서는 접어 둔다.
   function drawSource(id, text, name, folded = false) {
-    const save = el("button", { type: "button", className: "btn-text", textContent: "txt 저장" });
+    const save = el("button", { type: "button", className: "btn-text", textContent: "텍스트 파일로 저장" });
     save.addEventListener("click", () => saveFile(`${name}.txt`, text, "text/plain;charset=utf-8"));
     if (folded) {
       $(id).replaceChildren(el("details", { className: "source-fold" },
@@ -1278,7 +1303,7 @@
     drawJobs();
     $("makingSource").replaceChildren();
     $("makingTitle").textContent = "문제를 만들고 있어요";
-    $("makingLead").textContent = "1~2분 걸려요. 창은 열어 두세요.";
+    $("makingLead").textContent = "1~2분쯤 걸려요. 그동안 이 창을 닫지 마세요.";
     $("tryAgain").hidden = true;
     $("stop").textContent = "그만두기";
     show("making");
@@ -1555,7 +1580,7 @@
           ),
           el("p", { className: "explain", textContent: q.explanation }),
           el("details", {},
-            el("summary", { textContent: "검사 근거" }),
+            el("summary", { textContent: "풀이 근거 보기" }),
             el("p", { textContent: q.solverReason }),
             ...q.evidenceIds.flatMap((id) => [
               el("blockquote", { textContent: lineText(id) }),
