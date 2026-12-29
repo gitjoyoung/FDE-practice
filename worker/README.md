@@ -16,7 +16,7 @@ Worker는 처리하는 동안만 키를 메모리에 두고 D1과 로그에 남�
 ## 라우트
 | 방법 | 주소 | 설명 |
 |---|---|---|
-| GET | / | 화면 (루트의 index.html). 배포할 때 deck.html, talk/, eval/score.html과 함께 public/으로 복사된다 |
+| GET | / | 화면 (루트의 index.html). 배포할 때 deck.html, status.html, board/, talk/, eval/score.html과 함께 public/으로 복사된다 |
 | GET | /api/pubkey | 봉인용 공개키와 서버 시각 |
 | POST | /api/quiz | PDF. NDJSON으로 진행 상황을 보내고 마지막 줄에 퀴즈 |
 | POST | /api/ask | 채점 뒤 질문 답하기 |

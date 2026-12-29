@@ -4,7 +4,7 @@
   "main": "src/index.mjs",
   "compatibility_date": "2026-12-01",
   // 루트에서 공개할 파일만 public으로 복사한다. 루트 전체를 올리면 다른 파일까지 공개된다.
-  "build": { "command": "rm -rf public && mkdir -p public/talk public/eval && cp ../index.html ../deck.html public/ && cp ../talk/*.html public/talk/ && cp ../eval/score.html public/eval/" },
+  "build": { "command": "rm -rf public && mkdir -p public/talk public/eval public/board && cp ../index.html ../deck.html ../status.html public/ && cp ../talk/*.html public/talk/ && cp ../eval/score.html public/eval/ && cp ../board/index.html public/board/" },
   "assets": { "directory": "public" },
   "d1_databases": [
     { "binding": "DB", "database_name": "solar-quiz-db", "database_id": "57692511-6367-4aa1-a7f6-1965ba9681c4", "migrations_dir": "migrations" }
