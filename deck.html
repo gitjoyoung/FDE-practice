@@ -40,16 +40,14 @@
   .open:focus-visible, .more:focus-visible { outline:6px solid var(--accent); outline-offset:4px; }
   .points { list-style:none; display:grid; gap:52px; margin-top:64px; }
   .points b { display:block; font-size:48px; letter-spacing:-.02em; } .points span { color:var(--muted); }
-  .result { flex:1; display:grid; grid-template-columns:1fr 1fr; gap:120px; align-items:center; }
-  .result h3 { font-size:44px; margin-bottom:36px; }
-  .dots { display:grid; grid-template-columns:repeat(7,1fr); gap:18px; max-width:700px; }
-  .dots i { aspect-ratio:1; border-radius:50%; background:var(--accent); }
-  .dots .retry { background:#a9cdfb; } .dots .fail { background:none; border:6px solid var(--wrong); }
+  .stack { display:flex; gap:8px; margin-top:44px; } .stack i { height:72px; border-radius:12px; background:var(--accent); } .stack .retry { background:#a9cdfb; } .stack .fail { background:none; border:6px solid var(--wrong); }
   .key { list-style:none; margin-top:36px; display:grid; gap:8px; }
   .key li { display:flex; align-items:center; gap:20px; }
   .key i { width:32px; height:32px; border-radius:50%; background:var(--accent); } .key .retry { background:#a9cdfb; } .key .fail { background:none; border:6px solid var(--wrong); }
-  .why { display:grid; gap:32px; } .why p { display:flex; justify-content:space-between; }
-  .why i { display:block; height:56px; margin-top:10px; border-radius:12px; background:var(--line); } .why .top i { background:var(--accent); } .why .top p { font-weight:700; }
+  .key.row { display:flex; gap:64px; margin-top:24px; }
+  .checks h3 { font-size:44px; } .checks ol { list-style:none; display:grid; grid-template-columns:repeat(3,1fr); gap:56px; margin-top:28px; }
+  .checks li { border-top:6px solid var(--accent); padding-top:20px; } .checks li b { display:block; font-size:44px; } .checks span { color:var(--muted); }
+  .checks p { margin-top:36px; } .checks p b { margin-right:20px; color:var(--accent-text); }
   .note { color:var(--muted); display:flex; justify-content:space-between; }
   .more { color:var(--accent-text); font-weight:700; }
   .road { width:100%; list-style:none; display:grid; grid-template-columns:repeat(3,1fr); gap:56px; }
@@ -84,18 +82,19 @@
 <li><b>틀린 문제는 해설이 먼저 펼쳐져요</b><span>틀린 문제만 다시 풀 수 있어요</span></li></ul></div>
 </section>
 <section class="slide">
-<h2>21번 실행해 19번 완성했어요</h2>
-<div class="result"><section><div class="dots" role="img" aria-label="첫 시도에 통과 12번, 다시 만들어 통과 7번, 실패 2번"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i class="retry"></i><i class="retry"></i><i class="retry"></i><i class="retry"></i><i class="retry"></i><i class="retry"></i><i class="retry"></i><i class="fail"></i><i class="fail"></i></div>
-<ul class="key"><li><i></i>첫 시도에 통과 <b>12번</b></li><li><i class="retry"></i>다시 만들어 통과 <b>7번</b></li><li><i class="fail"></i>실패 <b>2번</b></li></ul></section>
-<section><h3>틀린 이유 19개</h3><div class="why">
-<div class="top"><p><span>원문 근거에서 벗어난 요약</span><span>12개</span></p><i style="width:100%"></i></div>
-<div><p><span>세부 내용이 빠짐</span><span>4개</span></p><i style="width:33.3%"></i></div>
-<div><p><span>문제가 너무 김</span><span>3개</span></p><i style="width:25%"></i></div></div></section></div>
-<p class="note"><span>AI가 검사한 결과예요. 사람이 맞은 건수를 센 결과는 아직 없어요.</span><a class="more" href="eval/score.html">채점표 보기</a></p>
+<h2>23번 중 21번 완성했고, 14번은 한 번에 통과했어요</h2>
+<div class="stack" role="img" aria-label="한 번에 통과 14번, 다시 만들어 통과 7번, 실패 2번"><i style="flex:14"></i><i class="retry" style="flex:7"></i><i class="fail" style="flex:2"></i></div>
+<ul class="key row"><li><i></i>한 번에 통과 <b>14번</b></li><li><i class="retry"></i>다시 만들어 통과 <b>7번</b></li><li><i class="fail"></i>실패 <b>2번</b></li></ul>
+<div class="body"><div class="checks"><h3>만드는 AI와 검사하는 AI를 나눴어요</h3><ol>
+<li><b>원문 대조</b><span>근거 구절이 원문에 있는지 코드가 글자로 확인해요</span></li>
+<li><b>풀어 보기</b><span>정답을 모르는 AI가 요약만 보고 문제를 풀어요</span></li>
+<li><b>다시 만들기</b><span>떨어진 문제만 이유를 붙여 다시 만들어요</span></li></ol>
+<p><b>자가 개선</b> 지시문을 한 번 고쳐 봤지만 점수가 1.00에서 0.87로 낮아져 쓰지 않았어요</p></div></div>
+<p class="note"><span>AI가 검사한 결과예요. 잘못된 키 4번, 직접 멈춘 2번은 뺐어요.</span><a class="more" href="eval/score.html">채점표 보기</a></p>
 </section>
 <section class="slide">
-<h2>가장 많이 틀린 이유부터 고쳐요</h2><p>틀린 이유 19개 중 12개가 원문 근거에서 벗어난 요약이었어요</p>
-<div class="body"><ol class="road"><li class="first"><h3>일주일 뒤</h3><strong>원문 근거에서 벗어난 요약 고치기</strong><p>첫 시도에 더 많이 통과해요</p></li><li><h3>한 달 뒤</h3><strong>문항 수 늘리기</strong><p>한 번에 5문제보다 많이 풀어요</p></li><li><h3>세 달 뒤</h3><strong>모은 문제로 프롬프트 자가 개선하기</strong><p>쓸수록 더 좋은 문제가 나와요</p></li></ol></div>
+<h2>가장 많이 틀린 이유부터 고쳐요</h2><p>검사에서 지적된 이유 19건 중 12건이 원문 근거에서 벗어난 요약이었어요</p>
+<div class="body"><ol class="road"><li class="first"><h3>일주일 뒤</h3><strong>원문 근거에서 벗어난 요약 고치기</strong><p>한 번에 통과 67% → 80%</p></li><li><h3>한 달 뒤</h3><strong>문항 수 늘리기</strong><p>한 번에 5문제보다 많이 풀어요</p></li><li><h3>세 달 뒤</h3><strong>모은 문제로 프롬프트 자가 개선하기</strong><p>쓸수록 더 좋은 문제가 나와요</p></li></ol></div>
 </section>
 </div></main>
 <nav class="deck-nav" aria-label="슬라이드 넘기기">
