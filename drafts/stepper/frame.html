@@ -38,16 +38,36 @@
   .v-now .is-now .step-index { color:var(--accent-text); }
   .v-now .is-now .step-label { font-weight:700; }
 
-  /* 세 시안이 함께 쓰는 맨 위 줄: 바로 가기와 상태창을 한 줄에 둔다. */
-  .v-a .top, .v-b .top, .v-c .top { display:flex; align-items:center; gap:8px; margin:0 0 20px; }
-  .v-a .menu, .v-b .menu, .v-c .menu { display:flex; gap:8px; flex-wrap:wrap; margin-right:auto; }
-  .menu a { display:inline-flex; align-items:center; gap:6px; min-height:44px; text-decoration:none; font-size:0.9375rem; font-weight:700; color:var(--ink); }
-  .menu .arrow { font-size:0.8125rem; color:var(--muted); }
-  .v-a .dev-tab, .v-b .dev-tab, .v-c .dev-tab { flex:none; min-height:44px; padding:0 16px; border-radius:12px; font-weight:600; }
+  /* 세 시안이 함께 쓰는 맨 위 줄: 발표 자료·현황판·상태창을 작은 회색 글씨 한 줄로 오른쪽에 모은다. 휴대폰과 데스크톱이 같다. */
+  .v-a .top, .v-b .top, .v-c .top { display:flex; justify-content:flex-end; align-items:center; margin:-14px -8px 10px 0; }
+  .v-a .menu, .v-b .menu, .v-c .menu { display:contents; }
+  .v-a .top a, .v-b .top a, .v-c .top a, .v-a .dev-tab, .v-b .dev-tab, .v-c .dev-tab {
+    display:inline-flex; align-items:center; gap:4px; min-height:44px; padding:0 8px; border:0; border-radius:10px;
+    background:none; color:var(--muted); font:inherit; font-size:0.875rem; font-weight:500; text-decoration:none; cursor:pointer; }
+  .v-a .top a:hover, .v-b .top a:hover, .v-c .top a:hover, .v-a .dev-tab:hover, .v-b .dev-tab:hover, .v-c .dev-tab:hover { background:var(--surface); color:var(--ink); }
+  .top .arrow { font-size:0.75rem; }
+  .top .sep { width:1px; height:12px; background:var(--line); }
+  .v-a .dev-tab b, .v-b .dev-tab b, .v-c .dev-tab b { display:inline-grid; place-items:center; min-width:20px; height:20px; padding:0 6px; border-radius:10px; background:var(--surface); font-size:0.75rem; font-weight:700; font-variant-numeric:tabular-nums; }
+
+  /* 시안 공통 첫 화면: 예시 퀴즈는 PDF 고르는 칸 바로 아래 다른 길로, API 키는 만들기 버튼 아래 이유와 함께 둔다. */
+  .drop { display:block; margin-top:24px; padding:36px 20px; border-radius:var(--radius); background:var(--surface); text-align:center; }
+  .drop::before { content:"+"; display:grid; place-items:center; width:48px; height:48px; margin:0 auto 12px; border-radius:50%; background:var(--accent-soft-press); color:var(--accent-text); font-size:1.75rem; line-height:1; }
+  .drop strong { display:block; font-size:1.1875rem; }
+  .drop span { color:var(--muted); }
+  .btn { display:block; width:100%; min-height:56px; border:0; border-radius:var(--radius); background:var(--accent); color:#fff; font:inherit; font-size:1.1875rem; font-weight:700; }
+  .btn:disabled { opacity:.5; }
+  .btn-text { min-height:44px; padding:8px 12px; border:0; background:none; color:var(--muted); font:inherit; border-radius:var(--radius); }
+  .v-now .cta { margin-top:24px; padding:28px 0 16px; text-align:center; }
+  .v-now .cta .btn-text { margin-top:4px; }
+  .v-now .more { text-align:center; }
+  .v-now .more .btn-text { color:var(--accent); font-weight:700; }
+  .alt { margin:4px 0 0; text-align:center; color:var(--muted); font-size:0.9375rem; }
+  .alt .btn-text { padding:8px 6px; color:var(--accent-text); font-weight:700; }
+  .cta2 { margin-top:28px; text-align:center; }
+  .need { margin:6px 0 0; color:var(--muted); font-size:0.875rem; }
+  .need .btn-text { padding:8px 6px; color:var(--ink); font-size:0.875rem; font-weight:700; text-decoration:underline; text-underline-offset:3px; }
 
   /* ───────── A. 칸 격자 ───────── */
-  .v-a .menu a { padding:0 14px; border:1px solid var(--line); border-radius:12px; }
-  .v-a .menu a:hover { border-color:var(--accent); color:var(--accent-text); }
   .v-a .steps { display:grid; grid-template-columns:repeat(4,1fr); margin:0 0 28px; border:1px solid var(--line); border-radius:14px; overflow:hidden; }
   .v-a .step + .step { border-left:1px solid var(--line); }
   .v-a .step-btn { display:flex; flex-direction:column; align-items:center; justify-content:center; gap:2px; width:100%; min-height:68px; padding:10px 4px; border:0; background:var(--paper); color:var(--muted); cursor:pointer; text-align:center; }
@@ -62,9 +82,6 @@
   .v-a .is-now + .step { border-left-color:var(--ink); }
 
   /* ───────── B. 진행 막대와 현재 단계 이름 ───────── */
-  .v-b .menu a { padding:0 14px; border-radius:99px; background:var(--surface); }
-  .v-b .menu a:hover { background:var(--line); }
-  .v-b .dev-tab { border-radius:99px; }
   .v-b .steps { position:relative; display:grid; grid-template-columns:repeat(4,1fr); gap:4px; margin:0 0 28px; padding-bottom:30px; }
   .v-b .step-btn { display:block; width:100%; min-height:44px; padding:0; border:0; background:none; cursor:pointer; }
   .v-b .step-btn:disabled { cursor:default; }
@@ -76,15 +93,10 @@
   .v-b .step-index, .v-b .step-label { position:absolute; width:1px; height:1px; overflow:hidden; clip-path:inset(50%); white-space:nowrap; }
   .v-b .is-now .step-index, .v-b .is-now .step-label { width:auto; height:auto; overflow:visible; clip-path:none; bottom:0; }
   .v-b .is-now .step-index { left:0; color:var(--muted); font-size:0.9375rem; font-weight:600; font-variant-numeric:tabular-nums; }
-  .v-b .is-now .step-index::after { content:" / 4" / ""; }
+  .v-b .is-now .step-index::after { content:" / 04" / ""; }
   .v-b .is-now .step-label { left:3.4em; color:var(--ink); font-size:0.9375rem; font-weight:700; }
-  .v-b .is-done .step-btn::after { content:"✓" / "완료"; position:absolute; margin-top:-26px; color:var(--accent-text); font-size:0.75rem; font-weight:700; }
 
   /* ───────── C. 점과 선 ───────── */
-  .v-c .top { margin:-8px -20px 20px; padding:0 20px 4px; border-bottom:1px solid var(--line); }
-  .v-c .menu { gap:20px; }
-  .v-c .menu .arrow { color:var(--accent-text); }
-  .v-c .menu a:hover { color:var(--accent-text); }
   .v-c .steps { display:grid; grid-template-columns:repeat(4,1fr); margin:0 0 28px; }
   .v-c .step { position:relative; }
   .v-c .step + .step::before { content:""; position:absolute; top:17px; right:calc(50% + 18px); left:calc(-50% + 18px); height:2px; background:var(--line); }
@@ -108,7 +120,9 @@
   <div class="top">
     <nav class="menu" aria-label="바로 가기">
       <a class="deck-link" href="#">발표 자료<span class="arrow" aria-hidden="true">↗</span><span class="sr-only"> (새 탭)</span></a>
+      <span class="sep" aria-hidden="true"></span>
       <a class="deck-link" href="#">현황판<span class="arrow" aria-hidden="true">↗</span><span class="sr-only"> (새 탭)</span></a>
+      <span class="sep" aria-hidden="true"></span>
     </nav>
     <button class="dev-tab" type="button">상태창 <b>0</b></button>
   </div>
@@ -121,6 +135,20 @@
     </ol>
   </nav>
   <h1 id="title"></h1>
+  <div id="upload" hidden>
+    <label class="drop"><strong>PDF 고르기</strong><span>끌어다 놓아도 돼요 · 50MB, 100쪽까지</span></label>
+    <div class="new">
+      <p class="alt">PDF가 없다면 <button class="btn-text" type="button">예시 퀴즈 보기</button></p>
+      <div class="cta2">
+        <button class="btn" type="button" disabled>퀴즈 만들기</button>
+        <p class="need">API 키가 있어야 만들 수 있어요 <button class="btn-text" type="button">API 키 등록</button></p>
+      </div>
+    </div>
+    <div class="old">
+      <div class="cta"><button class="btn" type="button" disabled>퀴즈 만들기</button><button class="btn-text" type="button">API 키 등록</button></div>
+      <div class="more"><button class="btn-text" type="button">예시 퀴즈 보기</button></div>
+    </div>
+  </div>
 </div>
 </div>
 <script>
@@ -129,7 +157,9 @@
   const s = Number(q.get("s") || 1);
   document.body.classList.add("v-" + v);
   // 지금 화면은 상태창이 맨 위 줄 밖에 따로 붙어 있고 화살표가 없다.
-  if (v === "now") { document.querySelectorAll(".arrow").forEach((a) => a.remove()); document.getElementById("stage").append(document.querySelector(".dev-tab")); }
+  document.getElementById("upload").hidden = s !== 1;
+  document.querySelector(v === "now" ? ".new" : ".old").remove();
+  if (v === "now") { document.querySelectorAll(".sep").forEach((x) => x.remove()); document.querySelectorAll(".arrow").forEach((a) => a.remove()); document.getElementById("stage").append(document.querySelector(".dev-tab")); }
   const titles = { 1: "강의 PDF로 복습 문제 5개를 만들어요", 2: "요약과 퀴즈를 만들고 있어요", 3: "요약을 먼저 읽어 보세요", 4: "5문제 중 4개 맞혔어요" };
   document.getElementById("title").textContent = titles[s];
   document.querySelectorAll(".step").forEach((li) => {

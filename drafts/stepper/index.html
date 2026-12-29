@@ -19,7 +19,7 @@
 <div id="out"></div>
 <script>
   const variants = [
-    ["now", "지금", "막대가 가늘고 숫자가 흐려서 어디까지 왔는지 한눈에 안 보여요."],
+    ["now", "지금", "막대가 가늘고 숫자가 흐려서 지금 단계가 한눈에 안 보이고, 메뉴 셋이 제각각 떠 있어요."],
     ["a", "A. 칸 격자", "네 칸을 하나의 틀로 묶고, 지금 칸을 검게 채워요. 지나온 칸은 파랗게 남아요."],
     ["b", "B. 진행 막대", "굵은 막대 네 칸과 지금 단계 이름 한 줄만 보여요. 가장 단순해요."],
     ["c", "C. 점과 선", "번호 원을 선으로 이어요. 지나온 원은 체크, 지금 원은 검게 빛나요."],
@@ -33,9 +33,9 @@
     sec.innerHTML = `<h2>${name}</h2><p>${note}</p><div class="row"></div>`;
     const row = sec.querySelector(".row");
     for (const [s, label] of [[1, "1단계"], [3, "3단계"], [4, "4단계"]]) {
-      row.insertAdjacentHTML("beforeend", `<figure><figcaption>휴대폰 · ${label}</figcaption><iframe src="frame.html?v=${v}&s=${s}" width="360" height="230" title="${name} ${label}"></iframe></figure>`);
+      row.insertAdjacentHTML("beforeend", `<figure><figcaption>휴대폰 · ${label}</figcaption><iframe src="frame.html?v=${v}&s=${s}" width="360" height="${s === 1 ? 600 : 230}" title="${name} ${label}"></iframe></figure>`);
     }
-    row.insertAdjacentHTML("beforeend", `<figure><figcaption>넓은 화면 · 3단계</figcaption><iframe src="frame.html?v=${v}&s=3" width="640" height="230" title="${name} 넓은 화면"></iframe></figure>`);
+    row.insertAdjacentHTML("beforeend", `<figure><figcaption>넓은 화면 · 1단계</figcaption><iframe src="frame.html?v=${v}&s=1" width="640" height="600" title="${name} 넓은 화면"></iframe></figure>`);
     out.append(sec);
   }
 </script>
