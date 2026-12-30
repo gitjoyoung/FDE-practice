@@ -65,18 +65,8 @@ assert.equal((await quiz()).type, "published"); ok("고친 지시문으로 통�
 const after = await status(); assert.equal(after.openFailures.quiz, 0); assert.equal(after.active.quiz.note, "정답을 하나로 정하도록 문장 추가"); ok("활성 지시문이 바뀌었다");
 assert.equal(await improve(), null); ok("실패가 없으면 개선하지 않는다");
 
-// 3. 만든 퀴즈 다시 가져오기
-const call = async (path, { method = "GET", key = KEY } = {}) => {
-  const res = await fetch(BASE + path, { method, headers: await keyHeaders(key) });
-  return { status: res.status, ...(await res.json()) };
-};
+// 3. 만든 퀴즈는 서버에 남지 않는다
 const made = await quiz();
-const open = async (path) => { const res = await fetch(BASE + path); return { status: res.status, ...(await res.json()) }; };
-const all = (await open("/api/quizzes")).quizzes;
-assert.equal(all.length, 2); assert.equal(all[0].id, made.id); assert.ok(!("owner" in all[0])); ok("키 없이 최신순 목록을 본다");
-assert.deepEqual((await open(`/api/quizzes/${made.id}`)).quiz, { ...made.quiz, source: "" }); ok("키 없이 퀴즈를 열고, PDF 원문은 빠져 있다");
-assert.equal((await fetch(`${BASE}/api/quizzes/${made.id}`, { method: "DELETE" })).status, 400);
-assert.equal((await call(`/api/quizzes/${made.id}`, { key: "up_other_person_key_000", method: "DELETE" })).status, 404); ok("만든 사람이 아니면 지울 수 없다");
-assert.equal((await call(`/api/quizzes/${made.id}`, { method: "DELETE" })).deleted, true);
-assert.equal((await open(`/api/quizzes/${made.id}`)).status, 404); assert.equal((await open("/api/quizzes")).quizzes.length, 1); ok("내 퀴즈를 지울 수 있다");
+assert.equal(made.type, "published"); assert.ok(!("id" in made)); ok("만든 퀴즈에 저장 번호가 없다");
+assert.equal((await fetch(`${BASE}/api/quizzes`)).status, 404); ok("퀴즈 목록 주소가 없다");
 console.log("모두 통과");

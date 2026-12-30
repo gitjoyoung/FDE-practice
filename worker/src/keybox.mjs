@@ -38,8 +38,8 @@ export async function publicKeyInfo(env) {
   return { v: 2, kid, publicKey, now: Date.now() };
 }
 
-export async function openKey(request, env, header = "x-encrypted-key") {
-  const sealed = request.headers.get(header);
+export async function openKey(request, env) {
+  const sealed = request.headers.get("x-encrypted-key");
   if (!sealed) throw new KeyBoxError("NO_KEY", "API 키를 등록해 주세요.");
   const keys = await loadKeys(env);
   const [version, kid, epk, iv, ciphertext, ...extra] = sealed.split(".");
@@ -72,28 +72,4 @@ export async function openKey(request, env, header = "x-encrypted-key") {
   const key = typeof payload.key === "string" ? payload.key.trim() : "";
   if (!/^[\x21-\x7e]{1,512}$/.test(key)) throw new KeyBoxError("NO_KEY", "API 키 형식이 맞지 않아요. 다시 등록해 주세요.");
   return key;
-}
-
-// ── 요약·문제를 맡길 다른 AI(선택) ──
-// PDF 읽기는 Upstage만 하므로 Upstage 키(x-encrypted-key)는 늘 필요하다.
-// 요약과 문제를 Claude나 GPT에 맡기려면 그 키도 같은 방식으로 봉인해 x-chat-key로 보낸다. 없으면 Solar가 한다.
-export const CHAT_PROVIDERS = {
-  claude: { name: "Claude", models: ["claude-opus-5-6", "claude-sonnet-5-6", "claude-haiku-5-5"] },
-  gpt: { name: "GPT", models: ["gpt-5", "gpt-5-mini"] }
-};
-
-export async function openChatKey(request, env) {
-  const provider = request.headers.get("x-chat-provider");
-  if (!provider || provider === "solar") return null;
-  const info = CHAT_PROVIDERS[provider];
-  if (!info) throw new KeyBoxError("CHAT_PROVIDER", "고른 AI를 알 수 없어요. 상태창에서 다시 골라 주세요.");
-  const model = request.headers.get("x-chat-model") || info.models[0];
-  if (!info.models.includes(model)) throw new KeyBoxError("CHAT_MODEL", `${info.name} 모델을 다시 골라 주세요.`);
-  try {
-    return { provider, model, key: await openKey(request, env, "x-chat-key") };
-  } catch (error) {
-    if (!(error instanceof KeyBoxError)) throw error;
-    // 화면은 CHAT_로 시작하는 code를 받으면 Upstage 키는 두고 이 키만 다시 받는다.
-    throw new KeyBoxError(`CHAT_${error.code}`, `${info.name} 키를 다시 등록해 주세요.`);
-  }
 }

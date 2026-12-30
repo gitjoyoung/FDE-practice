@@ -569,8 +569,7 @@
   .key-help { margin: 0 0 16px; }
   .key-help > summary { padding: 4px 0; font-size: 0.875rem; }
   .key-help ul { margin-top: 4px; padding: 12px 14px 12px 30px; border-radius: 12px; background: var(--surface); font-size: 0.8125rem; line-height: 1.55; }
-  .key-field { display: grid; gap: 4px; margin: 0 0 10px; color: var(--muted); font-size: 0.8125rem; font-weight: 600; }
-  .key-field select, .key-input {
+  .key-input {
     min-width: 0;
     min-height: 44px;
     padding: 0 12px;
@@ -592,8 +591,6 @@
   .key-list .mask { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; color: var(--muted); font-family: var(--mono); font-size: 0.8125rem; }
   .key-status:not(:empty) { margin-top: 8px; font-size: 0.875rem; }
   .key-status.is-error { color: var(--wrong); font-weight: 700; }
-  .ai-pick { margin-top: 16px; padding-top: 16px; border-top: 1px solid var(--line); }
-  .chat-note { color: var(--muted); font-size: 0.8125rem; }
 
 </style>
 </head>
@@ -703,19 +700,11 @@
       <summary>키는 어떻게 보관하나요?</summary>
       <ul>
         <li>등록하는 순간 서버만 열 수 있게 잠그고 입력칸을 비워요. 이 브라우저에는 잠근 키와 앞뒤 몇 글자만 남아요.</li>
-        <li>서버는 퀴즈를 만드는 동안에만 키를 열어 쓰고 저장하지 않아요. 내 퀴즈를 알아보려고 되돌릴 수 없는 값(해시)만 남겨요.</li>
-        <li>PDF를 글자로 읽는 일은 Upstage가 해서, Claude나 GPT를 골라도 Upstage 키가 있어야 해요.</li>
+        <li>서버는 퀴즈를 만드는 동안에만 키를 열어 쓰고, 키도 만든 퀴즈도 저장하지 않아요.</li>
         <li>잠근 키는 30일 뒤에 다시 등록해야 해요. 지우려면 키 옆 "지우기"를 누르세요. 함께 쓰는 컴퓨터에서는 등록하지 마세요.</li>
       </ul>
     </details>
-    <form class="key-form" id="keyForm">
-      <label class="key-field">등록할 키
-        <select id="keyProvider">
-          <option value="solar">Upstage (Solar)</option>
-          <option value="claude">Claude</option>
-          <option value="gpt">GPT</option>
-        </select>
-      </label>
+    <form id="keyForm">
       <div class="key-input-row">
         <input type="password" id="apiKeyInput" class="key-input" placeholder="Upstage API 키 입력" autocomplete="off" aria-label="API 키">
         <button class="key-register-btn" type="submit">등록</button>
@@ -723,19 +712,6 @@
     </form>
     <ul class="key-list" id="keyList" aria-label="등록한 키"></ul>
     <p class="key-status" id="keyStatus" role="status"></p>
-    <div class="ai-pick">
-      <label class="key-field">요약·문제를 만들 AI
-        <select id="chatProvider">
-          <option value="solar">Solar (기본)</option>
-          <option value="claude">Claude</option>
-          <option value="gpt">GPT</option>
-        </select>
-      </label>
-      <label class="key-field" id="chatModelField" hidden>모델
-        <select id="chatModel"></select>
-      </label>
-      <p class="chat-note" id="chatNote"></p>
-    </div>
     <form method="dialog"><button class="btn btn-soft">닫기</button></form>
   </dialog>
 
@@ -798,16 +774,6 @@
   const OLD_KEYS = ["upstage_crypto_key", "upstage_api_key"];
   // 서버가 이 code로 거절하면 저장된 봉인본을 버리고 다시 입력받는다.
   const RESEAL_CODES = ["NO_KEY", "KEY_ROTATED", "KEY_EXPIRED", "BAD_KEY_BOX"];
-  // 요약·문제를 맡길 수 있는 다른 AI. 키는 Upstage 키와 같은 방식으로 봉인해 따로 둔다.
-  // 모델 목록은 worker/src/keybox.mjs의 CHAT_PROVIDERS와 같아야 한다.
-  const CHAT = {
-    claude: { name: "Claude", box: "chat_key_box_claude", mask: "chat_key_mask_claude", hint: "Claude API 키 입력 (sk-ant-…)",
-      models: [["claude-opus-5-6", "Claude Opus 5.6"], ["claude-sonnet-5-6", "Claude Sonnet 5.6"], ["claude-haiku-5-5", "Claude Haiku 5.5"]] },
-    gpt: { name: "GPT", box: "chat_key_box_gpt", mask: "chat_key_mask_gpt", hint: "OpenAI API 키 입력 (sk-…)",
-      models: [["gpt-5", "GPT-5"], ["gpt-5-mini", "GPT-5 mini"]] }
-  };
-  const CHAT_CHOICE = "chat_provider";
-  const CHAT_MODEL = "chat_model";
 
   function base64Encode(bytes) {
     const table = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/";
@@ -857,58 +823,18 @@
     return ["v2", kid, toB64u(epk), toB64u(iv), toB64u(sealed)].join(".");
   }
 
-  function chatChoice() {
-    try {
-      const provider = localStorage.getItem(CHAT_CHOICE);
-      return CHAT[provider] ? provider : "solar";
-    } catch {
-      return "solar";
-    }
-  }
-  function chatReady() {
-    const provider = chatChoice();
-    try {
-      return provider === "solar" || localStorage.getItem(CHAT[provider].box) !== null;
-    } catch {
-      return false;
-    }
-  }
-
   function keyHeaders() {
     const box = localStorage.getItem(KEY_BOX);
     if (!box) throw new Error("저장된 키가 없어요");
-    const provider = chatChoice();
-    if (provider === "solar") return { "X-Encrypted-Key": box };
-    const chat = CHAT[provider];
-    const chatBox = localStorage.getItem(chat.box);
-    if (!chatBox) throw Object.assign(new Error(`${chat.name} 키를 등록해 주세요.`), { code: "CHAT_NO_KEY" });
-    const saved = localStorage.getItem(CHAT_MODEL);
-    return {
-      "X-Encrypted-Key": box,
-      "X-Chat-Provider": provider,
-      "X-Chat-Model": chat.models.some(([id]) => id === saved) ? saved : chat.models[0][0],
-      "X-Chat-Key": chatBox
-    };
+    return { "X-Encrypted-Key": box };
   }
-  // 고른 AI의 키를 서버가 쓸 수 없다고 하면 이 code가 온다. 그 키만 지우고 다시 입력받는다.
-  const CHAT_RESEAL = RESEAL_CODES.map((code) => `CHAT_${code}`);
   // 이 code로 실패하면 같은 키로 다시 해도 같은 실패라 키를 다시 넣게 한다.
-  const KEY_CODES = ["KEY", "CHAT_KEY", ...RESEAL_CODES, ...CHAT_RESEAL];
+  const KEY_CODES = ["KEY", ...RESEAL_CODES];
 
   // 키 등록·삭제 결과를 알린다. 오류일 때만 빨간 굵은 글씨로 보인다.
   function setKeyStatus(message, isError = false) {
     $("keyStatus").textContent = message;
     $("keyStatus").classList.toggle("is-error", isError);
-  }
-
-  // 키를 쓸 수 없을 때 Upstage 키인지 고른 AI의 키인지 보고 그 키만 지운다.
-  function forgetFor(code, message) {
-    if (!code?.startsWith("CHAT_")) return forgetKey(message);
-    const chat = CHAT[chatChoice()];
-    if (chat) try { [chat.box, chat.mask].forEach((name) => localStorage.removeItem(name)); } catch { /* 무시 */ }
-    renderKeyStatus();
-    renderChatPick();
-    setKeyStatus(message, true);
   }
 
   function forgetKey(message) {
@@ -1095,15 +1021,11 @@
     : `${(bytes / 1024 / 1024).toFixed(1)}MB`;
 
   function updateStartButton() {
-    const keysReady = state.apiKeySaved && chatReady();
-    const ready = state.file && keysReady;
+    const ready = state.file && state.apiKeySaved;
     $("start").disabled = !ready;
     $("start").title = ready ? "" : "PDF와 API 키를 모두 준비해 주세요.";
-    $("openKeyDlg").textContent = keysReady ? "API 키 바꾸기" : "API 키 등록";
-    $("keyNeed").textContent = state.apiKeySaved
-      ? `${CHAT[chatChoice()]?.name ?? "API"} 키도 있어야 만들 수 있어요`
-      : "API 키가 있어야 만들 수 있어요";
-    $("keyNeed").hidden = keysReady;
+    $("openKeyDlg").textContent = state.apiKeySaved ? "API 키 바꾸기" : "API 키 등록";
+    $("keyNeed").hidden = state.apiKeySaved;
   }
 
   function chooseFile(file) {
@@ -1249,10 +1171,10 @@
     let headers;
     try {
       headers = { "Content-Type": "application/pdf", ...keyHeaders() };
-    } catch (error) {
+    } catch {
       state.running = null;
-      const keyMessage = error.code ? error.message : "API 키를 다시 등록해 주세요.";
-      forgetFor(error.code, keyMessage);
+      const keyMessage = "API 키를 다시 등록해 주세요.";
+      forgetKey(keyMessage);
       $("jobs").querySelectorAll(".is-running").forEach((row) => {
         row.className = "is-stopped";
         row.querySelector("p").textContent = "여기서 멈췄어요";
@@ -1279,7 +1201,7 @@
         if (event.type === "error") {
           message = event.message;
           keyProblem = KEY_CODES.includes(event.code);
-          if (RESEAL_CODES.includes(event.code) || CHAT_RESEAL.includes(event.code)) forgetFor(event.code, event.message);
+          if (RESEAL_CODES.includes(event.code)) forgetKey(event.message);
         }
         if (event.type === "published") {
           state.running = null;
@@ -1340,64 +1262,25 @@
     show("upload");
   });
 
-  // 등록한 키를 목록으로 보여 준다. 화면과 저장소에는 앞뒤 몇 글자만 있고, 원래 키는 어디에도 없다.
+  // 등록한 키를 보여 준다. 화면과 저장소에는 앞뒤 몇 글자만 있고, 원래 키는 어디에도 없다.
   function renderKeyStatus() {
     setKeyStatus("");
-    const rows = [];
-    const row = (who, mask, names) => {
-      const clear = el("button", { type: "button", className: "btn-text danger", textContent: "지우기" });
-      clear.setAttribute("aria-label", `${who} 키 지우기`);
-      clear.addEventListener("click", () => {
-        try { names.forEach((name) => localStorage.removeItem(name)); } catch { /* 무시 */ }
-        if (names.includes(KEY_BOX)) { state.apiKeySaved = false; state._maskedKey = null; }
-        renderKeyStatus();
-        renderChatPick();
-        setKeyStatus(`이 브라우저에서 ${who} 키를 지웠어요.`);
-      });
-      rows.push(el("li", {}, el("span", { className: "who", textContent: who }), el("span", { className: "mask", textContent: mask ?? "저장된 키" }), clear));
-    };
-    if (state.apiKeySaved) row("Upstage", state._maskedKey, [KEY_BOX, KEY_MASK]);
-    try {
-      for (const chat of Object.values(CHAT)) {
-        if (localStorage.getItem(chat.box) !== null) row(chat.name, localStorage.getItem(chat.mask), [chat.box, chat.mask]);
-      }
-    } catch { /* 저장소를 못 쓰면 Upstage 줄만 */ }
-    $("keyList").replaceChildren(...rows);
+    if (!state.apiKeySaved) return $("keyList").replaceChildren();
+    const clear = el("button", { type: "button", className: "btn-text danger", textContent: "지우기" });
+    clear.setAttribute("aria-label", "Upstage 키 지우기");
+    clear.addEventListener("click", () => {
+      try { [KEY_BOX, KEY_MASK].forEach((name) => localStorage.removeItem(name)); } catch { /* 무시 */ }
+      state.apiKeySaved = false;
+      state._maskedKey = null;
+      renderKeyStatus();
+      setKeyStatus("이 브라우저에서 키를 지웠어요.");
+      updateStartButton();
+    });
+    $("keyList").replaceChildren(el("li", {},
+      el("span", { className: "who", textContent: "Upstage" }),
+      el("span", { className: "mask", textContent: state._maskedKey ?? "저장된 키" }),
+      clear));
   }
-
-  function renderChatPick() {
-    const provider = chatChoice();
-    $("chatProvider").value = provider;
-    $("chatModelField").hidden = provider === "solar";
-    if (provider === "solar") {
-      $("chatNote").textContent = "PDF 읽기부터 요약·문제·답변까지 Upstage Solar가 해요.";
-    } else {
-      const chat = CHAT[provider];
-      let saved = null;
-      try { saved = localStorage.getItem(CHAT_MODEL); } catch { /* 무시 */ }
-      const model = chat.models.some(([id]) => id === saved) ? saved : chat.models[0][0];
-      $("chatModel").replaceChildren(...chat.models.map(([id, label]) => el("option", { value: id, textContent: label })));
-      $("chatModel").value = model;
-      $("chatNote").textContent = `PDF 읽기는 Upstage가, 요약·문제·답변은 ${chat.name}가 해요.`
-        + (chatReady() ? "" : ` 위에서 ${chat.name} 키를 등록해 주세요.`);
-    }
-    updateStartButton();
-  }
-
-  $("chatProvider").addEventListener("change", () => {
-    try {
-      localStorage.setItem(CHAT_CHOICE, $("chatProvider").value);
-      localStorage.removeItem(CHAT_MODEL);
-    } catch { /* 무시 */ }
-    renderChatPick();
-  });
-  $("chatModel").addEventListener("change", () => {
-    try { localStorage.setItem(CHAT_MODEL, $("chatModel").value); } catch { /* 무시 */ }
-  });
-  $("keyProvider").addEventListener("change", () => {
-    const chat = CHAT[$("keyProvider").value];
-    $("apiKeyInput").placeholder = chat ? chat.hint : "Upstage API 키 입력";
-  });
 
   $("keyForm").addEventListener("submit", async (event) => {
     event.preventDefault();
@@ -1405,21 +1288,15 @@
     if (!raw.trim()) return setKeyStatus("키를 입력해 주세요.", true);
     // 입력칸은 바로 비운다. 평문 키는 이 함수 안의 변수에만 잠깐 있고 어디에도 남기지 않는다.
     $("apiKeyInput").value = "";
-    const chat = CHAT[$("keyProvider").value];
     try {
       const box = await sealKey(raw.trim());
-      if (chat) {
-        localStorage.setItem(chat.box, box);
-        try { localStorage.setItem(chat.mask, maskKey(raw.trim())); } catch { /* 마스킹 저장 실패해도 진행 */ }
-      } else {
-        localStorage.setItem(KEY_BOX, box);
-        state.apiKeySaved = true;
-        state._maskedKey = maskKey(raw.trim());
-        try { localStorage.setItem(KEY_MASK, state._maskedKey); } catch { /* 마스킹 저장 실패해도 진행 */ }
-      }
+      localStorage.setItem(KEY_BOX, box);
+      state.apiKeySaved = true;
+      state._maskedKey = maskKey(raw.trim());
+      try { localStorage.setItem(KEY_MASK, state._maskedKey); } catch { /* 마스킹 저장 실패해도 진행 */ }
       renderKeyStatus();
-      renderChatPick();
-      setKeyStatus(`${chat ? chat.name : "Upstage"} 키를 등록했어요.`);
+      setKeyStatus("키를 등록했어요.");
+      updateStartButton();
     } catch {
       setKeyStatus("서버에 연결하지 못해 등록하지 못했어요. 다시 시도해 주세요.", true);
     }
@@ -1629,15 +1506,14 @@
       calls.forEach((call) => onCall(call, group));
       if (!response.ok) {
         $("askError").textContent = message;
-        if (RESEAL_CODES.includes(code) || CHAT_RESEAL.includes(code)) forgetFor(code, message);
+        if (RESEAL_CODES.includes(code)) forgetKey(message);
         return;
       }
       $("reply").replaceChildren(answer, ...evidenceIds.map((id) => el("blockquote", { textContent: `요약의 근거: ${lineText(id)}` })));
-    } catch (error) {
+    } catch {
       if (!headers) { // 저장된 키가 없거나 읽지 못한 경우
-        const keyMessage = error.code ? error.message : "API 키를 다시 등록해 주세요.";
-        $("askError").textContent = keyMessage;
-        forgetFor(error.code, keyMessage);
+        $("askError").textContent = "API 키를 다시 등록해 주세요.";
+        forgetKey("API 키를 다시 등록해 주세요.");
       } else {
         $("askError").textContent = "답을 받지 못했어요. 잠시 뒤 다시 질문해 주세요.";
       }
@@ -1655,7 +1531,7 @@
 
   // ── 초기 렌더링 ──
 
-  renderChatPick();
+  updateStartButton();
   show("upload");
 </script>
 </body>

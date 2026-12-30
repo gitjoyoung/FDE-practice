@@ -3,7 +3,7 @@
 import { readFile } from "node:fs/promises";
 import { Script } from "node:vm";
 import assert from "node:assert/strict";
-import { openChatKey, openKey, publicKeyInfo, SEALED_KEY_MAX_AGE_MS } from "../src/keybox.mjs";
+import { openKey, publicKeyInfo, SEALED_KEY_MAX_AGE_MS } from "../src/keybox.mjs";
 
 const KEY = "up_test_key_1234567890";
 const DAY = 24 * 60 * 60_000;
@@ -34,7 +34,7 @@ for (const [, js] of html.matchAll(/<script>([\s\S]*?)<\/script>/g)) new Script(
 const box = await seal(KEY);
 assert.equal(await openKey(request(box), env), KEY); ok("봉인본을 서버가 풀어 원래 키를 얻는다");
 assert.equal(await openKey(request(box, "/api/quiz"), env), KEY);
-assert.equal(await openKey(request(box, "/api/quizzes/00000000-0000-0000-0000-000000000000"), env), KEY); ok("저장한 봉인본 하나로 모든 주소에 쓸 수 있다");
+assert.equal(await openKey(request(box, "/api/ask"), env), KEY); ok("저장한 봉인본 하나로 모든 주소에 쓸 수 있다");
 assert.equal(await openKey(request(box), env), KEY); ok("같은 봉인본을 여러 번 보낼 수 있다");
 
 const again = await seal(KEY);
@@ -50,18 +50,6 @@ assert.equal(await code(openKey(request("garbage"), env)), "BAD_KEY_BOX"); ok("�
 assert.equal(await code(openKey(request(["v1", ...box.split(".").slice(1)].join(".")), env)), "BAD_KEY_BOX"); ok("예전 v1 형식은 받지 않는다");
 assert.equal(await code(openKey(request(["v2", "oldkid", ...box.split(".").slice(2)].join(".")), env)), "KEY_ROTATED"); ok("예전 공개키면 다시 입력하라고 안내한다");
 assert.equal(await code(openKey(request(box), await newEnv())), "KEY_ROTATED"); ok("서버 키를 바꾸면 저장된 봉인본은 다시 입력해야 한다");
-
-// 요약·문제를 맡길 다른 AI의 키
-const chatReq = (headers) => new Request("https://worker.test/api/quiz", { method: "POST", headers });
-assert.equal(await openChatKey(chatReq({}), env), null); ok("다른 AI를 고르지 않으면 Solar가 한다");
-assert.equal(await openChatKey(chatReq({ "x-chat-provider": "solar" }), env), null);
-const claudeBox = await seal("sk-ant-test-1234567890");
-assert.deepEqual(await openChatKey(chatReq({ "x-chat-provider": "claude", "x-chat-key": claudeBox }), env),
-  { provider: "claude", model: "claude-opus-5-6", key: "sk-ant-test-1234567890" }); ok("Claude 키 봉인본을 풀고 기본 모델을 고른다");
-assert.equal((await openChatKey(chatReq({ "x-chat-provider": "gpt", "x-chat-model": "gpt-5-mini", "x-chat-key": await seal("sk-gpt-test-1234") }), env)).model, "gpt-5-mini"); ok("GPT 모델을 고를 수 있다");
-assert.equal(await code(openChatKey(chatReq({ "x-chat-provider": "claude" }), env)), "CHAT_NO_KEY"); ok("다른 AI 키가 없으면 CHAT_로 시작하는 code로 거절한다");
-assert.equal(await code(openChatKey(chatReq({ "x-chat-provider": "claude", "x-chat-model": "claude-x", "x-chat-key": claudeBox }), env)), "CHAT_MODEL"); ok("목록에 없는 모델은 거절한다");
-assert.equal(await code(openChatKey(chatReq({ "x-chat-provider": "other", "x-chat-key": claudeBox }), env)), "CHAT_PROVIDER"); ok("모르는 AI는 거절한다");
 
 assert.equal(SEALED_KEY_MAX_AGE_MS, 30 * DAY);
 assert.equal(await openKey(request(await sealer(env, { shift: -29 * DAY })(KEY)), env), KEY); ok("29일 된 봉인본은 쓸 수 있다");
@@ -86,24 +74,13 @@ assert.equal(old.items.size, 0); assert.equal(old.state.apiKeySaved, false); ass
 const fresh = loadPage({ upstage_key_box: box, upstage_key_mask: "up_t···7890" });
 assert.equal(fresh.items.size, 2); assert.equal(fresh.state.apiKeySaved, true); assert.equal(fresh.status.rendered, true); ok("새 방식으로 저장한 봉인본은 그대로 쓴다");
 
-// 고른 AI에 따라 서버로 보낼 헤더가 바뀌는지. 평문 키는 헤더에 없고 봉인본만 간다.
+// 서버로는 Upstage 봉인본만 보낸다. 평문 키는 헤더에 없다.
 {
-  const headersFor = (stored) => {
-    const items = new Map(Object.entries(stored));
-    const localStorage = { getItem: (k) => items.get(k) ?? null };
-    const code = pick("  const KEY_BOX =", "  function base64Encode(") + pick("  function chatChoice(", "  // 고른 AI의 키를");
-    return new Function("localStorage", `${code}\nreturn keyHeaders;`)(localStorage);
-  };
-  assert.deepEqual(headersFor({ upstage_key_box: "v2.u" })(), { "X-Encrypted-Key": "v2.u" });
-  assert.deepEqual(headersFor({ upstage_key_box: "v2.u", chat_provider: "solar", chat_key_box_claude: "v2.c" })(), { "X-Encrypted-Key": "v2.u" });
-  ok("Solar를 고르면 Upstage 봉인본만 보낸다");
-  assert.deepEqual(headersFor({ upstage_key_box: "v2.u", chat_provider: "claude", chat_key_box_claude: "v2.c" })(),
-    { "X-Encrypted-Key": "v2.u", "X-Chat-Provider": "claude", "X-Chat-Model": "claude-opus-5-6", "X-Chat-Key": "v2.c" });
-  assert.equal(headersFor({ upstage_key_box: "v2.u", chat_provider: "gpt", chat_model: "gpt-5-mini", chat_key_box_gpt: "v2.g" })()["X-Chat-Model"], "gpt-5-mini");
-  assert.equal(headersFor({ upstage_key_box: "v2.u", chat_provider: "gpt", chat_model: "claude-haiku-5-5", chat_key_box_gpt: "v2.g" })()["X-Chat-Model"], "gpt-5");
-  ok("Claude·GPT를 고르면 그 AI의 봉인본과 모델을 함께 보낸다(목록에 없는 모델은 기본 모델로)");
-  assert.throws(() => headersFor({ upstage_key_box: "v2.u", chat_provider: "claude" })(), (error) => error.code === "CHAT_NO_KEY" && /Claude 키/.test(error.message));
-  ok("고른 AI의 키가 없으면 CHAT_NO_KEY로 알려 준다");
+  const items = new Map(Object.entries({ upstage_key_box: "v2.u", upstage_key_mask: "up_t···7890" }));
+  const localStorage = { getItem: (k) => items.get(k) ?? null };
+  const code = pick("  const KEY_BOX =", "  function base64Encode(") + pick("  function keyHeaders(", "  // 이 code로 실패하면");
+  assert.deepEqual(new Function("localStorage", `${code}\nreturn keyHeaders;`)(localStorage)(), { "X-Encrypted-Key": "v2.u" });
+  ok("서버로는 봉인본 하나만 보낸다");
 }
 
 // 화면 코드에 푸는 열쇠가 남지 않았는지

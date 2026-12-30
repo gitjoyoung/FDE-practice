@@ -10,26 +10,6 @@ export function setUpstageBase(base) {
   CHAT_URL = `${base}/v1/chat/completions`;
 }
 const MODEL = "solar-pro-4";
-// 요약·문제를 Claude나 GPT에 맡길 때 부르는 곳. 로컬 테스트에서는 setChatBase로 바꾼다.
-let CLAUDE_URL = "https://api.anthropic.com/v1/messages";
-let OPENAI_URL = "https://api.openai.com/v1/chat/completions";
-export function setChatBase(base) {
-  CLAUDE_URL = `${base}/v1/messages`;
-  OPENAI_URL = `${base}/v1/chat/completions`;
-}
-const PROVIDER_NAMES = { solar: "Upstage", claude: "Claude", gpt: "GPT" };
-
-// Claude와 GPT의 틀 강제는 배열 길이 제약을 받지 않는다. 길이는 받은 뒤 schemaProblem으로 다시 잰다.
-export function looseSchema(schema) {
-  if (Array.isArray(schema)) return schema.map(looseSchema);
-  if (!schema || typeof schema !== "object") return schema;
-  const out = {};
-  for (const [key, value] of Object.entries(schema)) {
-    if (key === "minItems" || key === "maxItems") continue;
-    out[key] = looseSchema(value);
-  }
-  return out;
-}
 
 export const MAX_ATTEMPTS = 3;
 const MIN_LETTERS = 50;
@@ -186,9 +166,7 @@ const trimAll = (value) => {
 
 // onCall에는 실제로 보낸 내용과 받은 답을 그대로 알린다. API 키는 넣지 않는다.
 // effort: 추론 세기. "low"는 요약 한 번이 30초를 넘고 "none"은 8~12초였다(2026-12-28 측정).
-// chat: { provider: "claude" | "gpt", model, key }. 주면 요약·문제·답변(ask)을 그 AI가 하고, PDF 읽기(parse)는 늘 Upstage가 한다.
-// 각 AI에는 그 AI의 키만 보낸다. Upstage 키가 다른 회사로 가지 않게 한다.
-export function createUpstage(apiKey, signal, onCall = () => {}, effort = "none", chat = null) {
+export function createUpstage(apiKey, signal, onCall = () => {}, effort = "none") {
   let lastId = 0;
   const record = async (name, request, run) => {
     lastId += 1;
@@ -205,7 +183,7 @@ export function createUpstage(apiKey, signal, onCall = () => {}, effort = "none"
     }
   };
 
-  const request = async (url, makeInit, timeoutMs, auth = { Authorization: `Bearer ${apiKey}` }, who = "Upstage") => {
+  const request = async (url, makeInit, timeoutMs) => {
     for (let attempt = 1; ; attempt += 1) {
       const init = makeInit();
       let res;
@@ -213,7 +191,7 @@ export function createUpstage(apiKey, signal, onCall = () => {}, effort = "none"
         res = await fetch(url, {
           ...init,
           method: "POST",
-          headers: { ...init.headers, ...auth },
+          headers: { ...init.headers, Authorization: `Bearer ${apiKey}` },
           signal: AbortSignal.any([signal, AbortSignal.timeout(timeoutMs)])
         });
         if (res.ok) return await res.json();
@@ -226,9 +204,9 @@ export function createUpstage(apiKey, signal, onCall = () => {}, effort = "none"
       }
 
       if (res) {
-        console.error(`[${who}] ${res.status} ${url} ${[401, 403].includes(res.status) ? "(키 오류라 본문은 남기지 않음)" : (await res.text()).slice(0, 300)}`);
+        console.error(`[upstage] ${res.status} ${url} ${[401, 403].includes(res.status) ? "(키 오류라 본문은 남기지 않음)" : (await res.text()).slice(0, 300)}`);
         if (res.status === 401 || res.status === 403) {
-          throw new QuizError(who === "Upstage" ? "KEY" : "CHAT_KEY", `${who} API 키가 맞지 않아요. 키를 확인해서 다시 저장해 주세요.`);
+          throw new QuizError("KEY", "API 키가 맞지 않아요. 키를 확인해서 다시 저장해 주세요.");
         }
         if (res.status === 413) {
           throw new QuizError("TOO_LARGE", "PDF가 너무 커요. 100쪽 이하로 나눠서 올려 주세요.");
@@ -243,71 +221,6 @@ export function createUpstage(apiKey, signal, onCall = () => {}, effort = "none"
       }
       await new Promise((resolve) => setTimeout(resolve, 2000));
     }
-  };
-
-  // Claude나 GPT에 요약·문제를 맡긴다. 받은 JSON은 Solar와 같은 틀(schemaProblem)로 다시 잰다.
-  const askOther = async ({ name, schema, system, user }) => {
-    const who = PROVIDER_NAMES[chat.provider];
-    const claude = chat.provider === "claude";
-    const url = claude ? CLAUDE_URL : OPENAI_URL;
-    const body = claude
-      ? {
-          model: chat.model,
-          max_tokens: 16_000,
-          system,
-          messages: [{ role: "user", content: user }],
-          output_config: { effort: "medium", format: { type: "json_schema", schema: looseSchema(schema) } },
-          fallbacks: "default" // 안전 분류기가 거절하면 서버가 다른 모델로 이어서 답한다.
-        }
-      : {
-          model: chat.model,
-          max_completion_tokens: 16_000,
-          messages: [{ role: "system", content: system }, { role: "user", content: user }],
-          response_format: { type: "json_schema", json_schema: { name, strict: true, schema: looseSchema(schema) } }
-        };
-    const auth = claude
-      ? { "x-api-key": chat.key, "anthropic-version": "2026-10-21", "anthropic-beta": "server-side-fallback-2026-07-01" }
-      : { Authorization: `Bearer ${chat.key}` };
-
-    for (let attempt = 1; attempt <= 2; attempt += 1) {
-      const value = await record(name, { url, body }, async () => {
-        const data = await request(url, () => ({
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify(body)
-        }), 180_000, auth, who);
-
-        let content = "";
-        let stop = "";
-        let tokens;
-        if (claude) {
-          stop = data.stop_reason ?? "";
-          const texts = (data.content ?? []).filter((block) => block.type === "text");
-          content = texts.at(-1)?.text ?? "";
-          tokens = { input: data.usage?.input_tokens ?? 0, output: data.usage?.output_tokens ?? 0 };
-        } else {
-          const choice = data.choices?.[0];
-          stop = choice?.finish_reason ?? "";
-          content = choice?.message?.content ?? "";
-          tokens = { input: data.usage?.prompt_tokens ?? 0, output: data.usage?.completion_tokens ?? 0 };
-        }
-        let problem;
-        if (claude && stop !== "end_turn") {
-          problem = `끝까지 답하지 않음 (stop_reason: ${stop})`; // refusal, max_tokens, schema_enforcement_failed는 쓰지 않는다.
-        } else {
-          try {
-            const parsed = JSON.parse(content);
-            problem = schemaProblem(schema, parsed);
-            if (!problem) return { value: trimAll(parsed), response: JSON.stringify(parsed, null, 2), tokens };
-          } catch (error) {
-            problem = `JSON이 아님 (${stop}, ${error.message})`;
-          }
-        }
-        console.error(`[${name}] ${who} 형식 오류: ${problem}`);
-        return { value: null, response: `형식 오류: ${problem}\n\n${content}`, tokens, failed: true };
-      });
-      if (value) return value;
-    }
-    throw new QuizError("FORMAT", `${who}가 약속한 형식으로 답하지 않았어요. 다시 시도해 주세요.`);
   };
 
   return {
@@ -338,7 +251,6 @@ export function createUpstage(apiKey, signal, onCall = () => {}, effort = "none"
 
     // 틀에 맞는 JSON만 돌려준다. 어긋나면 한 번 더 부른다.
     async ask({ name, schema, system, user, temperature = 0 }) {
-      if (chat) return askOther({ name, schema, system, user });
       const body = {
         model: MODEL,
         reasoning_effort: effort,
