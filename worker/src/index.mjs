@@ -1,11 +1,10 @@
 // Cloudflare Worker: PDF → 검사를 통과한 퀴즈. 프롬프트·검사 기준·실패 기록은 D1(SQLite)에 둔다.
 // 화면(루트의 index.html)도 같은 주소에서 내보낸다. 다른 주소의 화면은 ALLOWED에 있는 곳만 부를 수 있다.
 // GET /api/pubkey, POST /api/quiz (NDJSON), POST /api/ask, GET /api/status
-// GET /api/quizzes (목록), GET /api/quizzes/<id>: 키 없이 조회. DELETE /api/quizzes/<id>: 만든 사람만
+// 만든 퀴즈는 서버에 남기지 않는다. 화면에 한 번 돌려주고 끝난다.
 // Cron(10분마다): 자가개선 한 걸음. 사용자 키가 아니라 운영자 키(secret UPSTAGE_API_KEY)만 쓴다.
 // 사용자의 키는 브라우저가 저장해 둔 봉인본(x-encrypted-key)으로만 받고, 서버에는 저장하지 않는다 (keybox.mjs).
 import { answerQuestion, createUpstage, QUESTION_SCHEMA, QuizError, schemaProblem, setUpstageBase, createQuiz } from "./pipeline.mjs";
-import { deleteQuiz, getQuiz, listQuizzes, saveQuiz } from "./quizzes.mjs";
 import { KeyBoxError, openKey, publicKeyInfo } from "./keybox.mjs";
 import { activePrompts, improveStep, loadRules, recordRun, saveSample, statusReport, withRules } from "./evolve.mjs";
 
@@ -21,7 +20,7 @@ function withCors(request, response) {
   if (origin && ALLOWED.test(origin)) {
     headers.set("Access-Control-Allow-Origin", origin);
     headers.set("Access-Control-Allow-Headers", "content-type, x-encrypted-key");
-    headers.set("Access-Control-Allow-Methods", "GET, POST, DELETE, OPTIONS");
+    headers.set("Access-Control-Allow-Methods", "GET, POST, OPTIONS");
     headers.set("Access-Control-Max-Age", "86400");
   }
   return new Response(response.body, { status: response.status, headers });
@@ -105,14 +104,6 @@ async function handleQuiz(request, env, ctx) {
     } catch (error) {
       console.error("[record]", error);
     }
-    if (last.type === "published") {
-      try {
-        await saveQuiz(env.DB, apiKey, run.id, last.quiz);
-        last.id = run.id;
-      } catch (error) {
-        console.error("[saveQuiz]", error); // 저장에 실패해도 만든 퀴즈는 보여 준다.
-      }
-    }
     send(last);
     await writer.close().catch(() => {});
   })();
@@ -157,17 +148,6 @@ async function route(request, env, ctx) {
       if (request.method === "POST" && pathname === "/api/ask") return await handleQuestion(request, env);
       if (request.method === "GET" && pathname === "/api/status") return json(200, await statusReport(env.DB));
       if (request.method === "GET" && pathname === "/api/pubkey") return json(200, await publicKeyInfo(env));
-      if (request.method === "GET" && pathname === "/api/quizzes") {
-        return json(200, { quizzes: await listQuizzes(env.DB) });
-      }
-      const quizId = pathname.match(/^\/api\/quizzes\/([0-9a-f-]{36})$/)?.[1];
-      if (quizId && (request.method === "GET" || request.method === "DELETE")) {
-        const found = request.method === "GET"
-          ? await getQuiz(env.DB, quizId)
-          : await deleteQuiz(env.DB, await openKey(request, env), quizId);
-        if (!found) return fail(404, "NO_QUIZ", request.method === "GET" ? "퀴즈를 찾지 못했어요." : "퀴즈가 없거나, 만들 때 쓴 키가 아니에요.");
-        return json(200, request.method === "GET" ? { id: quizId, quiz: found } : { deleted: true });
-      }
       return fail(404, "NOT_FOUND", "없는 주소예요.");
     } catch (error) {
       if (error instanceof KeyBoxError) return fail(400, error.code, error.message);

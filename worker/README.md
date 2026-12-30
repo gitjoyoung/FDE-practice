@@ -20,9 +20,6 @@ Worker는 처리하는 동안만 키를 메모리에 두고 D1과 로그에 남�
 | GET | /api/pubkey | 봉인용 공개키와 서버 시각 |
 | POST | /api/quiz | PDF. NDJSON으로 진행 상황을 보내고 마지막 줄에 퀴즈 |
 | POST | /api/ask | 채점 뒤 질문 답하기 |
-| GET | /api/quizzes | 최근 퀴즈 50개. 키 없이 누구나 조회 `{ quizzes: [{ id, title, pages, questionCount, createdAt }] }` |
-| GET | /api/quizzes/<id> | 퀴즈 하나 `{ id, quiz }`. 키 없이 조회. PDF 원문(`source`)은 빈 글 |
-| DELETE | /api/quizzes/<id> | 만들 때 쓴 키로만 지우기 `{ deleted: true }` |
 | GET | /api/status | 활성 지시문 버전, 실패 수, 최근 개선 기록 |
 
 ## 자가개선
@@ -55,7 +52,7 @@ MOCK_LOG=http://127.0.0.1:9999/__log node test/flow.mjs http://127.0.0.1:8787  #
 D1 마이그레이션(`wrangler d1 migrations apply --remote`)과 Worker 비밀값 교체는 자동으로 하지 않는다.
 
 ## 알아 둘 것
-- `quizzes` 테이블에는 완성된 퀴즈(PDF에서 읽은 글 포함)가 키마다 최근 50개 남는다. 제목, 요약, 문제, 근거 문장은 누구나 볼 수 있다. 주인은 Upstage 키의 해시로 구분하므로 키를 바꾸면 예전 퀴즈를 지울 수 없다.
+- 완성된 퀴즈는 저장하지 않는다. `quizzes` 테이블(마이그레이션 0002)은 예전에 저장한 행이 남아 있을 수 있어 그대로 두었고, 이제 읽거나 쓰는 코드가 없다.
 - `samples` 테이블에는 통과한 요약의 원문 텍스트가 들어간다(최근 12개). 민감한 PDF라면 지우거나 저장을 끈다.
 - 자가개선 비용은 실패가 쌓였을 때만 들고 운영자 키로 나간다. 사용자가 올린 PDF 글이 이때 운영자 키로 Upstage에 전송된다.
 - 이 Worker의 `pipeline.mjs`는 `quiz-pipeline.mjs`를 복사해 고친 것이다. 원본을 고치면 두 파일이 어긋나니 주의한다.

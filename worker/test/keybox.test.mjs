@@ -34,7 +34,7 @@ for (const [, js] of html.matchAll(/<script>([\s\S]*?)<\/script>/g)) new Script(
 const box = await seal(KEY);
 assert.equal(await openKey(request(box), env), KEY); ok("봉인본을 서버가 풀어 원래 키를 얻는다");
 assert.equal(await openKey(request(box, "/api/quiz"), env), KEY);
-assert.equal(await openKey(request(box, "/api/quizzes/00000000-0000-0000-0000-000000000000"), env), KEY); ok("저장한 봉인본 하나로 모든 주소에 쓸 수 있다");
+assert.equal(await openKey(request(box, "/api/ask"), env), KEY); ok("저장한 봉인본 하나로 모든 주소에 쓸 수 있다");
 assert.equal(await openKey(request(box), env), KEY); ok("같은 봉인본을 여러 번 보낼 수 있다");
 
 const again = await seal(KEY);
@@ -65,13 +65,23 @@ function loadPage(stored) {
   const status = { textContent: "", style: {} };
   const state = {};
   const boot = pick("  const KEY_BOX =", "  function base64Encode(") + pick("  let storageOk = true;", "  // ── 화면 바꾸기 ──");
-  new Function("localStorage", "state", "$", "renderKeyStatus", boot)(localStorage, state, () => status, () => { status.rendered = true; });
+  const setKeyStatus = (message) => { status.textContent = message; };
+  new Function("localStorage", "state", "$", "renderKeyStatus", "setKeyStatus", boot)(localStorage, state, () => status, () => { status.rendered = true; }, setKeyStatus);
   return { items, state, status };
 }
 const old = loadPage({ upstage_crypto_key: "aes", upstage_api_key: "{}", upstage_key_mask: "up_t···7890" });
 assert.equal(old.items.size, 0); assert.equal(old.state.apiKeySaved, false); assert.match(old.status.textContent, /다시 등록/); ok("예전 AES 키와 암호문을 지우고 다시 입력하라고 안내한다");
 const fresh = loadPage({ upstage_key_box: box, upstage_key_mask: "up_t···7890" });
 assert.equal(fresh.items.size, 2); assert.equal(fresh.state.apiKeySaved, true); assert.equal(fresh.status.rendered, true); ok("새 방식으로 저장한 봉인본은 그대로 쓴다");
+
+// 서버로는 Upstage 봉인본만 보낸다. 평문 키는 헤더에 없다.
+{
+  const items = new Map(Object.entries({ upstage_key_box: "v2.u", upstage_key_mask: "up_t···7890" }));
+  const localStorage = { getItem: (k) => items.get(k) ?? null };
+  const code = pick("  const KEY_BOX =", "  function base64Encode(") + pick("  function keyHeaders(", "  // 이 code로 실패하면");
+  assert.deepEqual(new Function("localStorage", `${code}\nreturn keyHeaders;`)(localStorage)(), { "X-Encrypted-Key": "v2.u" });
+  ok("서버로는 봉인본 하나만 보낸다");
+}
 
 // 화면 코드에 푸는 열쇠가 남지 않았는지
 const script = [...html.matchAll(/<script>([\s\S]*?)<\/script>/g)].map((m) => m[1]).join("\n");
