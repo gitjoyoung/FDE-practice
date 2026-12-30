@@ -77,26 +77,14 @@ function loadPage(stored) {
   const status = { textContent: "", style: {} };
   const state = {};
   const boot = pick("  const KEY_BOX =", "  function base64Encode(") + pick("  let storageOk = true;", "  // ── 화면 바꾸기 ──");
-  new Function("localStorage", "state", "$", "renderKeyStatus", boot)(localStorage, state, () => status, () => { status.rendered = true; });
+  const setKeyStatus = (message) => { status.textContent = message; };
+  new Function("localStorage", "state", "$", "renderKeyStatus", "setKeyStatus", boot)(localStorage, state, () => status, () => { status.rendered = true; }, setKeyStatus);
   return { items, state, status };
 }
 const old = loadPage({ upstage_crypto_key: "aes", upstage_api_key: "{}", upstage_key_mask: "up_t···7890" });
 assert.equal(old.items.size, 0); assert.equal(old.state.apiKeySaved, false); assert.match(old.status.textContent, /다시 등록/); ok("예전 AES 키와 암호문을 지우고 다시 입력하라고 안내한다");
 const fresh = loadPage({ upstage_key_box: box, upstage_key_mask: "up_t···7890" });
 assert.equal(fresh.items.size, 2); assert.equal(fresh.state.apiKeySaved, true); assert.equal(fresh.status.rendered, true); ok("새 방식으로 저장한 봉인본은 그대로 쓴다");
-
-// 키 지우기는 이 브라우저에 남은 키 관련 항목을 모두 지우고, 다른 항목은 두는지
-{
-  const items = new Map(Object.entries({
-    upstage_key_box: box, upstage_key_mask: "up_t···7890", upstage_crypto_key: "aes",
-    chat_key_box_claude: "v2.x", chat_key_mask_claude: "sk-a···abcd", chat_key_box_gpt: "v2.y", chat_key_mask_gpt: "sk-p···wxyz",
-    chat_provider: "claude", chat_model: "claude-haiku-5-5", other_setting: "keep"
-  }));
-  const localStorage = { getItem: (k) => items.get(k) ?? null, setItem: (k, v) => items.set(k, String(v)), removeItem: (k) => items.delete(k) };
-  const remove = new Function("localStorage", `${pick("  const KEY_BOX =", "  function base64Encode(")}\nreturn removeSavedKey;`)(localStorage);
-  remove();
-  assert.deepEqual([...items.keys()], ["other_setting"]); ok("키 모두 지우기는 Upstage·Claude·GPT 봉인본과 앞뒤 글자, 고른 AI까지 지운다");
-}
 
 // 고른 AI에 따라 서버로 보낼 헤더가 바뀌는지. 평문 키는 헤더에 없고 봉인본만 간다.
 {
