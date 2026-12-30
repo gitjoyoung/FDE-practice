@@ -64,7 +64,7 @@ function answer(name, system, user) {
             evidenceIds: ["K1"],
             reason: "요약에서 답이 나와요.",
             choice,
-            onlyOneAnswer: q.prompt.includes("[ok]")
+            alsoCorrect: q.prompt.includes("[ok]") ? [] : [0, 1, 2, 3]
           };
         })
       };

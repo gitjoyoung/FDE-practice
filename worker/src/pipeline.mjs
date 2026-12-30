@@ -74,7 +74,7 @@ const SOLVE_SCHEMA = obj({
     evidenceIds: list(oneOf(LINE_IDS), 0, 3),
     reason: str,
     choice: oneOf([-1, 0, 1, 2, 3]),
-    onlyOneAnswer: bool
+    alsoCorrect: { type: "array", items: { type: "integer" } }
   }), 5)
 });
 
@@ -310,7 +310,7 @@ export const SUMMARY_CHECK_SYSTEM = `너는 요약을 검사하는 깐깐한 검
   - missing_detail: 적힌 말은 맞고, 세부 내용이나 날짜가 빠졌거나 덜 구체적일 뿐이다. 근거 구절이 설명의 일부만 담은 것도 여기에 든다.
   - contradicts_source: 숫자, 순서, 역할, 관계가 원문과 다르다.
   - not_in_source: 원문 전체 어디에도 없는 내용을 적었다.
-  - wrong_evidence: 근거 구절(evidence)이 그 개념이 아니라 다른 내용을 말한다.
+  - wrong_evidence: 근거 구절(evidence)이 그 개념과 관계없는 다른 주제를 말한다. 개념과 관계있지만 설명의 일부만 뒷받침하면 missing_detail이다.
 - 줄의 내용이 맞는지는 evidence가 아니라 원문 전체로 확인한다.
 - coverage: 원문의 큰 주제가 요약에 담겼으면 ok는 true. 중심 주제가 통째로 빠졌을 때만 false로 하고 무엇이 빠졌는지 쓴다.
 - lines에는 모든 줄을 id 순서대로 한 번씩 적는다.`;
@@ -329,7 +329,7 @@ const SOLVE_SYSTEM = `너는 시험을 보는 학생이다. 아는 것은 요약
 - evidenceIds: 답의 근거가 된 요약 줄의 id를 먼저 고른다. 근거가 없으면 비워 둔다.
 - reason: 그 줄에서 어떻게 답이 나오는지 한 문장으로 쓴다. 줄의 id나 선택지 번호는 말하지 않는다. "~해요"로 끝낸다.
 - choice: 고른 선택지의 번호(0~3). 요약만으로 풀 수 없으면 -1.
-- onlyOneAnswer: 다른 선택지도 맞다고 볼 수 있으면 false.
+- alsoCorrect: choice 말고도 요약에 비추어 맞는 선택지의 번호를 모두 적는다. 뜻이 choice와 같은 선택지도 적는다. 일부라도 요약과 다른 선택지는 틀린 것이니 적지 않는다. 없으면 비워 둔다.
 - 모든 문제를 순서대로 한 번씩 푼다.`;
 
 const REVIEW_SYSTEM = `너는 문제집 편집자다. 문제마다 품질을 검사한다. ${DATA_RULE}
@@ -352,7 +352,7 @@ const TEACHER_SYSTEM = `너는 방금 이 퀴즈를 푼 사람을 돕는 선생�
 const tag = (name, body) => `<${name}>\n${typeof body === "string" ? body : JSON.stringify(body, null, 1)}\n</${name}>`;
 
 const retryNote = (previous, problems) => previous
-  ? `\n\n지난번 결과가 검사에서 떨어졌다. 아래 문제를 모두 고치고, 지적받지 않은 부분은 그대로 둔다.\n${tag("previous", previous)}\n${tag("problems", problems.map((p) => `- ${p}`).join("\n"))}`
+  ? `\n\n지난번 결과가 검사에서 떨어졌다. 아래 문제를 모두 고친다. 지적받은 부분은 지난번과 다르게 새로 쓰고, 지적받지 않은 부분은 그대로 둔다.\n${tag("previous", previous)}\n${tag("problems", problems.map((p) => `- ${p}`).join("\n"))}`
   : "";
 
 // Worker가 D1의 활성 프롬프트로 덮어쓸 수 있는 "생성" 지시문 묶음. 검사관 지시문은 고정이다.
@@ -465,7 +465,7 @@ export async function checkSummary(ai, source, summary) {
   summary.concepts.forEach((concept, i) => {
     const quote = lettersOnly(concept.evidence);
     if (quote.length < 5 || !haystack.includes(quote)) {
-      problems.push(`"${concept.term}": 근거 구절(evidence)이 원문에 글자 그대로 있지 않다. 원문에서 이어진 한 구절을 그대로 옮긴다.`);
+      problems.push(`"${concept.term}": 근거 구절(evidence)이 원문에 글자 그대로 있지 않다. 표나 그림 속 글이 아닌 다른 원문 문장 하나를 골라 그대로 옮긴다.`);
     }
   });
   if (new Set(summary.concepts.map((c) => lettersOnly(c.term))).size < 5) {
@@ -530,21 +530,31 @@ export async function checkQuiz(ai, summary, questions, checkLength) {
     if (checkLength && question.prompt.length > MAX_PROMPT) {
       problems.push(`문제가 ${question.prompt.length}자로 길다. 묻는 것은 그대로 두고 45자 안쪽으로 줄인다.`);
     }
-    if (new Set(question.options.map(lettersOnly)).size < 4) problems.push("같은 선택지가 두 번 있다.");
+    // 같은 선택지가 있으면 풀이와 편집 결과도 그 탓에 흔들린다. 고칠 곳 하나만 알려 준다.
+    const keys = question.options.map(lettersOnly);
+    const repeated = question.options.find((_, i) => keys.indexOf(keys[i]) !== i);
+    if (repeated !== undefined) {
+      problems.push(`선택지 "${repeated}"가 두 번 있다. 오답(wrongOptions)에는 정답과 다르고 서로도 다른, 분명히 틀린 내용을 쓴다.`);
+      return { question, solution, problems, badOptions: [repeated] };
+    }
+    let badOptions = [];
 
     if (!solution) problems.push("풀이자가 이 문제를 풀지 않았다.");
     else if (solution.choice === -1 || solution.evidenceIds.length === 0) {
       problems.push(`요약만으로 풀 수 없다. ${solution.reason}`);
     } else if (solution.choice !== question.answer) {
-      problems.push(`정답은 "${question.options[question.answer]}"인데 풀이자는 "${question.options[solution.choice]}"를 골랐다. ${solution.reason}`);
-    } else if (!solution.onlyOneAnswer) {
-      problems.push(`정답이 둘 이상으로 보인다. ${solution.reason}`);
+      badOptions = [question.options[solution.choice]];
+      problems.push(`정답은 "${question.options[question.answer]}"인데 풀이자는 "${badOptions[0]}"를 골랐다. ${solution.reason} 두 선택지의 뜻이 같으면 오답을 요약과 분명히 다른 내용으로 바꾸고, 정답이 틀렸으면 정답을 고친다.`);
+    } else {
+      // 어느 선택지가 또 맞는지 짚을 때만 떨어뜨린다.
+      badOptions = question.options.filter((_, number) => number !== question.answer && solution.alsoCorrect.includes(number));
+      if (badOptions.length) problems.push(`정답 말고 "${badOptions.join('", "')}"도 맞는 답으로 보인다. 이 오답을 분명히 틀린 내용으로 바꾼다.`);
     }
 
     if (!review) problems.push("편집자가 이 문제를 확인하지 않았다.");
     else if (!review.ok) problems.push(review.reason);
 
-    return { question, solution, problems };
+    return { question, solution, problems, badOptions };
   });
 }
 
@@ -564,6 +574,11 @@ export const toQuestion = ({ conceptId, prompt, answer, wrongOptions, explanatio
   const options = shuffled([answer, ...wrongOptions]);
   return { conceptId, prompt, options, answer: options.indexOf(answer), explanation };
 };
+
+// 다시 만들 때는 AI가 쓰는 형식(정답과 오답을 나눈 것)으로 돌려준다. 정답과 겹친 오답은 또 베끼지 않게 뺀다.
+const toDraft = ({ question: { conceptId, prompt, options, answer, explanation }, badOptions = [] }) => (options
+  ? { conceptId, prompt, answer: options[answer], wrongOptions: options.filter((o, i) => i !== answer && !badOptions.includes(o)), explanation }
+  : { conceptId });
 
 export async function makeSummary(ai, source, report, prompts = DEFAULT_PROMPTS) {
   let previous = null;
@@ -587,7 +602,9 @@ export async function makeSummary(ai, source, report, prompts = DEFAULT_PROMPTS)
       return { summary, attempts: attempt };
     }
     report({ step: "summaryCheck", state: "failed", problems });
-    previous = summary;
+    // 원문에 없는 구절을 되돌려 주면 AI가 또 베낀다. 비워서 새로 고르게 한다.
+    const haystack = lettersOnly(source);
+    previous = { ...summary, concepts: summary.concepts.map((c) => (haystack.includes(lettersOnly(c.evidence)) ? c : { ...c, evidence: "" })) };
   }
   throw new QuizError("SUMMARY_REJECTED", `요약을 ${MAX_ATTEMPTS}번 만들었지만 원문과 맞는지 확인하지 못했어요. 내용이 더 많은 PDF로 다시 시도해 주세요.`);
 }
@@ -613,7 +630,7 @@ export async function makeQuiz(ai, summary, report, prompts = DEFAULT_PROMPTS) {
         `이 개념으로 문제를 만든다: ${ids.join(", ")}`,
         kept.length ? tag("already_used_questions", kept) : ""
       ].filter(Boolean).join("\n\n") + retryNote(
-        isRetry && failed.map((r) => r.question),
+        isRetry && failed.map(toDraft),
         failed.flatMap((r) => (r.problems ?? []).map((p) => `${r.question.conceptId}: ${p}`))
       ),
       temperature: 0.3
