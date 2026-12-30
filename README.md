@@ -1,8 +1,8 @@
-# 강의 PDF 복습 퀴즈
+# PDF 퀴즈
 
-강의 PDF를 올리면 요약과 4지선다 문제 5개, 정답과 해설을 만들어 주는 웹 앱입니다. 강의를 듣고 혼자 복습하려는 교육생을 위해 만들었습니다.
+PDF를 올리면 요약과 4지선다 문제 5개, 정답과 해설을 만들어 주는 웹 앱입니다. 강의를 듣고 혼자 복습하려는 교육생을 위해 만들었고, 다른 문서에도 쓸 수 있습니다. 요약과 문제는 Upstage Solar가 만듭니다.
 
-- 앱: https://solar-quiz-worker.githuborigin.workers.dev
+- 앱: https://gitjoyoung.github.io/FDE-practice/ (같은 화면을 https://solar-quiz-worker.githuborigin.workers.dev 에서도 엽니다)
 - 발표 자료: [deck.html](https://gitjoyoung.github.io/FDE-practice/deck.html) (5장, 좌우 화살표로 넘깁니다)
 - 현황판: [board/](https://gitjoyoung.github.io/FDE-practice/board/)
 
@@ -48,11 +48,16 @@ PDF 업로드 → 파싱 → 요약 → 요약 검수 → 퀴즈 생성 → 퀴�
 
 ## 사용 방법
 
-1. [앱](https://solar-quiz-worker.githuborigin.workers.dev)을 열거나 `index.html`을 브라우저로 엽니다.
-2. 키 설정에서 본인의 Upstage API 키를 등록합니다.
-3. PDF를 올리고 퀴즈 만들기를 누릅니다.
+1. [앱](https://gitjoyoung.github.io/FDE-practice/)을 엽니다.
+2. "API 키 등록"을 눌러 본인의 Upstage API 키를 넣고 Enter를 누릅니다.
+3. PDF를 올리고 "퀴즈 만들기"를 누릅니다. 1~2분쯤 걸립니다.
+4. 요약을 읽고 5문제를 풉니다. 채점 화면에서 틀린 문제만 다시 풀거나, 요약을 바탕으로 더 물어볼 수 있습니다.
+
+키가 없으면 맨 위 "데모 보기"로 미리 만든 예시 퀴즈를 볼 수 있습니다. 데모 데이터(`sample.json`, 약 900KB)는 이 버튼을 누를 때만 받습니다.
 
 50MB, 100쪽까지 읽습니다. 스캔한 PDF와 그림 속 내용은 읽지 못합니다.
+
+맨 위 "상태창"은 개발용입니다. 단계마다 AI에 보낸 요청과 받은 답을 보여 주고, 아래에 발표 자료와 현황판 링크가 있습니다.
 
 ## 기술 구성
 
@@ -63,12 +68,25 @@ PDF 업로드 → 파싱 → 요약 → 요약 검수 → 퀴즈 생성 → 퀴�
 | DB | Cloudflare D1 (SQLite). 프롬프트, 검사 기준, 실패 기록 |
 | AI | Upstage Document Parse, `solar-pro-4` |
 
-서버 설정, API 목록, 로컬 테스트 방법은 [worker/README.md](worker/README.md)에 있습니다.
+서버 설정, API 목록, 로컬 실행과 테스트 방법은 [worker/README.md](worker/README.md)에 있습니다.
+
+### 배포
+
+main에 합치면 GitHub Actions가 테스트를 돌린 뒤 GitHub Pages(gh-pages 브랜치)를 갱신합니다. 화면은 이것으로 바로 바뀝니다.
+
+Worker는 저장소에 Cloudflare 비밀값이 없어서 자동으로 올라가지 않습니다. 서버 코드를 바꿨다면 직접 올립니다.
+
+```
+cd worker
+npx wrangler deploy
+```
+
+화면(`index.html`)은 어디서 열든 배포된 Worker 주소를 부릅니다. 서버를 바꾼 뒤에는 Worker를 올려야 화면에도 반영됩니다.
 
 ## 저장하는 것
 
-- API 키: 입력하는 순간 서버 공개키로 잠근 봉인본만 이 브라우저에 저장합니다. 브라우저에는 푸는 열쇠가 없어 키를 다시 꺼낼 수 없고, 서버가 요청을 처리하는 동안만 풀어 씁니다. 다만 봉인본은 30일 동안 그대로 쓸 수 있어서, 이 브라우저를 쓸 수 있는 사람은 그동안 내 키로 요청을 보낼 수 있습니다. 공유 컴퓨터에는 저장하지 마세요. 서버에는 키도, 키의 해시도 남기지 않습니다.
-- 퀴즈: 저장하지 않습니다. 만든 퀴즈는 화면에 한 번 돌려주고 끝납니다.
+- API 키: 입력하는 순간 서버 공개키로 잠근 봉인본과, 어떤 키인지 알아볼 앞뒤 네 글자만 이 브라우저(localStorage)에 저장합니다. 브라우저에는 푸는 열쇠가 없어 키를 다시 꺼낼 수 없고, 서버가 요청을 처리하는 동안만 풀어 씁니다. 봉인본은 30일 동안 그대로 쓸 수 있어서, 이 브라우저를 쓸 수 있는 사람은 그동안 내 키로 요청을 보낼 수 있습니다. 공유 컴퓨터에는 저장하지 마세요. 지우려면 키 창에서 "지우기"를 누릅니다. 서버에는 키도, 키의 해시도 남기지 않습니다.
+- 퀴즈: 저장하지 않습니다. 만든 퀴즈는 화면에 한 번 돌려주고 끝납니다. 예전에는 서버에 저장해 `/api/quizzes`로 누구나 볼 수 있었는데, 2026-12-30에 저장과 이 주소를 없앴습니다.
 - PDF: 파일은 저장하지 않습니다. 추출한 글은 Solar로 만든 요약이 검사를 통과하면 자가 개선 시험용으로 최근 12개까지 DB에 둡니다.
 
 민감한 PDF는 올리지 마세요.
@@ -78,8 +96,9 @@ PDF 업로드 → 파싱 → 요약 → 요약 검수 → 퀴즈 생성 → 퀴�
 ```
 .
 ├── index.html                 # 앱 화면
+├── sample.json                # 데모 보기용 예시 퀴즈
 ├── worker/                    # 퀴즈 생성 서버와 자가 개선
-├── deck.html                  # 발표 자료 5장. 앱 왼쪽 위 링크로 열림
+├── deck.html                  # 발표 자료 5장. 앱 상태창 아래 링크로 열림
 ├── talk/                      # 과제 소개와 로드맵 한 화면씩, 발표 대본
 ├── topic.html                 # 주제 페이지
 ├── eval/score.html            # 발표 채점표
@@ -89,4 +108,4 @@ PDF 업로드 → 파싱 → 요약 → 요약 검수 → 퀴즈 생성 → 퀴�
 └── AGENTS.md                  # 에이전트 작업 규칙
 ```
 
-GitHub Pages는 루트를 그대로 내보내므로 `index.html`은 루트에 둡니다.
+GitHub Pages는 루트를 그대로 내보내므로 `index.html`과 `sample.json`은 루트에 둡니다. Worker는 배포할 때 이 중 공개할 파일만 `worker/public/`으로 복사합니다(`worker/wrangler.jsonc`의 `build`).
