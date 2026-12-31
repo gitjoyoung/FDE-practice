@@ -85,7 +85,6 @@ PDF 업로드 → 파싱 → 요약 → 요약 검수 → 퀴즈 생성 → 퀴�
 ├── eval/score.html            # 발표 채점표
 ├── board/index.html           # 현황판. 과제, 지표, 로드맵, 막힌 것, 결과물 링크, 일주일 회고
 ├── status.html                # 예전 현황판 주소. board/로 넘김
-├── solar-agents-plan-v2.md    # 에이전트 설계
 └── AGENTS.md                  # 에이전트 작업 규칙
 ```
 
